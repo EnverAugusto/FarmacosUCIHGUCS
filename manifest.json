@@ -1,0 +1,25 @@
+{
+  "name": "Guía Fármacos EV — UCI HGU Castelló",
+  "short_name": "Fármacos UCI",
+  "description": "Guía farmacológica de uso intravenoso para enfermería de UCI",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#1a5276",
+  "theme_color": "#1a5276",
+  "orientation": "portrait",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

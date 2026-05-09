@@ -1,0 +1,1795 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="theme-color" content="#1a5276">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Fármacos UCI">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Guía Fármacos EV — UCI</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f0f4f8; color: #1a202c; }
+
+  /* HEADER */
+  .header { background: #1a5276; color: white; padding: 12px 16px 10px; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 8px rgba(0,0,0,0.3); }
+  .header-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .header-title { font-size: 15px; font-weight: 600; letter-spacing: 0.3px; }
+  .header-subtitle { font-size: 11px; opacity: 0.8; }
+  .count-badge { background: rgba(255,255,255,0.2); border-radius: 12px; padding: 2px 8px; font-size: 12px; font-weight: 600; }
+  .search-box { position: relative; }
+  .search-box input { width: 100%; padding: 9px 36px 9px 12px; border: none; border-radius: 8px; font-size: 15px; background: rgba(255,255,255,0.15); color: white; outline: none; }
+  .search-box input::placeholder { color: rgba(255,255,255,0.6); }
+  .search-box input:focus { background: rgba(255,255,255,0.25); }
+  .clear-btn { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: none; border: none; color: rgba(255,255,255,0.7); font-size: 18px; cursor: pointer; padding: 4px; display: none; }
+
+  /* FILTERS */
+  .filters { display: flex; gap: 6px; padding: 8px 12px; overflow-x: auto; background: white; border-bottom: 1px solid #e2e8f0; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .filters::-webkit-scrollbar { display: none; }
+  .filter-btn { flex-shrink: 0; padding: 5px 12px; border-radius: 20px; border: 1.5px solid #cbd5e0; background: white; font-size: 12px; font-weight: 500; cursor: pointer; color: #4a5568; white-space: nowrap; transition: all 0.15s; }
+  .filter-btn.active { background: #1a5276; border-color: #1a5276; color: white; }
+
+  /* DRUG LIST */
+  .list { padding: 8px 10px 80px; }
+  .letter-group { margin-bottom: 4px; }
+  .letter-divider { font-size: 11px; font-weight: 700; color: #718096; text-transform: uppercase; letter-spacing: 1px; padding: 10px 4px 4px; }
+
+  .drug-card { background: white; border-radius: 10px; margin-bottom: 6px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); overflow: hidden; }
+  .drug-header { display: flex; align-items: center; padding: 12px 14px; cursor: pointer; gap: 10px; }
+  .drug-name { flex: 1; font-size: 15px; font-weight: 600; color: #1a202c; }
+  .drug-alias { font-size: 11px; font-weight: 400; color: #718096; display: block; margin-top: 1px; }
+  .cat-pill { font-size: 10px; font-weight: 600; padding: 3px 7px; border-radius: 10px; white-space: nowrap; flex-shrink: 0; text-transform: uppercase; letter-spacing: 0.3px; }
+  .chevron { font-size: 12px; color: #a0aec0; flex-shrink: 0; transition: transform 0.2s; }
+  .drug-card.open .chevron { transform: rotate(180deg); }
+
+  .drug-body { display: none; border-top: 1px solid #edf2f7; }
+  .drug-card.open .drug-body { display: block; }
+
+  .section { padding: 10px 14px; border-bottom: 1px solid #edf2f7; }
+  .section:last-child { border-bottom: none; }
+  .section-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: #a0aec0; margin-bottom: 5px; }
+  .section-content { font-size: 13px; color: #2d3748; line-height: 1.5; }
+  .section-content ul { padding-left: 16px; }
+  .section-content li { margin-bottom: 2px; }
+
+  .alert-box { margin: 8px 14px; padding: 8px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; line-height: 1.4; border-left: 3px solid; }
+  .alert-danger { background: #fff5f5; color: #c53030; border-color: #fc8181; }
+  .alert-warning { background: #fffaf0; color: #c05621; border-color: #f6ad55; }
+  .alert-info { background: #ebf8ff; color: #2c5282; border-color: #63b3ed; }
+
+  .pc-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 4px; }
+  .pc-table th { background: #edf2f7; font-weight: 600; padding: 5px 8px; text-align: left; color: #4a5568; font-size: 11px; }
+  .pc-table td { padding: 5px 8px; border-bottom: 1px solid #edf2f7; color: #2d3748; }
+  .pc-table tr:last-child td { border-bottom: none; }
+
+  /* CATEGORY COLORS */
+  .cat-vasoactivo { background: #fff5f5; color: #c53030; }
+  .cat-sedacion { background: #faf5ff; color: #553c9a; }
+  .cat-analgesico { background: #fff5f5; color: #9b2335; }
+  .cat-antibiotico { background: #f0fff4; color: #276749; }
+  .cat-antifungico { background: #f0fff4; color: #234e52; }
+  .cat-antiviral { background: #ebfff4; color: #1a6b4a; }
+  .cat-antiarritmico { background: #fffaf0; color: #c05621; }
+  .cat-anticoagulante { background: #ebf8ff; color: #2a69ac; }
+  .cat-diuretico { background: #e6f6f9; color: #1a5276; }
+  .cat-corticoide { background: #fef9e7; color: #9a7d0a; }
+  .cat-hipnotico { background: #fdf2f8; color: #86198f; }
+  .cat-relajante { background: #f8f0ff; color: #6b21a8; }
+  .cat-broncodilatador { background: #ecfdf5; color: #065f46; }
+  .cat-antihipertensivo { background: #eff6ff; color: #1e40af; }
+  .cat-antiepileptico { background: #fdf4ff; color: #7e22ce; }
+  .cat-antidoto { background: #f0fdf4; color: #166534; }
+  .cat-fibrinolitico { background: #fff7ed; color: #9a3412; }
+  .cat-electrolitico { background: #f0f9ff; color: #0369a1; }
+  .cat-hemoderivado { background: #fef3c7; color: #92400e; }
+  .cat-otro { background: #f7fafc; color: #4a5568; }
+  .cat-antiemetico { background: #f5f3ff; color: #5b21b6; }
+  .cat-inotrop { background: #fff1f2; color: #be123c; }
+
+  /* NO RESULTS */
+  .no-results { text-align: center; padding: 40px 20px; color: #a0aec0; }
+  .no-results .icon { font-size: 36px; margin-bottom: 8px; }
+  .no-results p { font-size: 14px; }
+
+  /* FOOTER INFO */
+  .footer-bar { position: fixed; bottom: 0; left: 0; right: 0; background: white; border-top: 1px solid #e2e8f0; padding: 6px 16px; font-size: 10px; color: #a0aec0; text-align: center; }
+
+  @media (min-width: 600px) {
+    .list { max-width: 700px; margin: 0 auto; }
+    .header { max-width: 700px; margin: 0 auto; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div>
+      <div class="header-title">💊 Fármacos EV — UCI</div>
+      <div class="header-subtitle">H.G.U. Castelló · Medicina Intensiva</div>
+    </div>
+    <div class="count-badge" id="count">130</div>
+  </div>
+  <div class="search-box">
+    <input type="search" id="search" placeholder="Buscar fármaco o indicación…" oninput="filterDrugs()" autocomplete="off" autocorrect="off" spellcheck="false">
+    <button class="clear-btn" id="clearBtn" onclick="clearSearch()">✕</button>
+  </div>
+</div>
+
+<div class="filters" id="filters">
+  <button class="filter-btn active" onclick="setFilter('todos', this)">Todos</button>
+  <button class="filter-btn" onclick="setFilter('vasoactivo', this)">Vasoactivos</button>
+  <button class="filter-btn" onclick="setFilter('sedacion', this)">Sedación</button>
+  <button class="filter-btn" onclick="setFilter('analgesico', this)">Analgesia</button>
+  <button class="filter-btn" onclick="setFilter('relajante', this)">Relajantes</button>
+  <button class="filter-btn" onclick="setFilter('antibiotico', this)">Antibióticos</button>
+  <button class="filter-btn" onclick="setFilter('antifungico', this)">Antifúngicos</button>
+  <button class="filter-btn" onclick="setFilter('antiarritmico', this)">Antiarrítmicos</button>
+  <button class="filter-btn" onclick="setFilter('anticoagulante', this)">Anticoag.</button>
+  <button class="filter-btn" onclick="setFilter('antiepileptico', this)">Antiepilépticos</button>
+  <button class="filter-btn" onclick="setFilter('corticoide', this)">Corticoides</button>
+  <button class="filter-btn" onclick="setFilter('electrolitico', this)">Electrolitos</button>
+  <button class="filter-btn" onclick="setFilter('fibrinolitico', this)">Fibrinolíticos</button>
+  <button class="filter-btn" onclick="setFilter('hemoderivado', this)">Hemoderivados</button>
+  <button class="filter-btn" onclick="setFilter('diuretico', this)">Diuréticos</button>
+</div>
+
+<div class="list" id="drugList"></div>
+<div class="footer-bar">Guía Fármacos UCI 2025 · H.G.U. Castelló · Solo uso interno</div>
+
+<script>
+const drugs = [
+  {
+    name: "Abciximab", cat: "anticoagulante", catLabel: "Antiagregante",
+    indicacion: "Antiagregante plaquetario (síndromes coronarios)",
+    presentacion: "Vial 10 mg/5 ml",
+    preparacion: "Compatible con SF. Filtrar con filtro 0.2-0.22 µm.",
+    administracion: "Bolo IV: 0,25 mg/kg. PC máx: 10 µg/min durante 12h.",
+    incompatibilidad: "No mezclar con otros fármacos.",
+    observaciones: "Dilución estable 24h en nevera. Administrar con heparina y AAS. Vigilar hemorragia.",
+    alerta: null
+  },
+  {
+    name: "Acetilcisteína", cat: "antidoto", catLabel: "Antídoto",
+    indicacion: "Antídoto intoxicación paracetamol / tetracloruro de carbono. Mucolítico IV.",
+    presentacion: "Ampollas 600 mg/3 ml",
+    preparacion: "Diluir en 50 ml SF.",
+    administracion: "IV en 15-60 min. Protocolo antídoto: 150 mg/kg en 200 ml SG5% en 15 min → 50 mg/kg en 500 ml SG5% en 4h → 100 mg/kg en 1000 ml SG5% en 16h.",
+    incompatibilidad: "Precaución con antibióticos y ampicilina.",
+    observaciones: "No en úlcera gastroduodenal activa. Precaución en asmáticos. Riesgo reacción anafilactoide en primeros 15 min (ralentizar/parar si broncoespasmo o urticaria).",
+    alerta: "⚠ Vigilar reacciones anafilactoides, especialmente en asmáticos."
+  },
+  {
+    name: "Aciclovir", cat: "antiviral", catLabel: "Antiviral",
+    indicacion: "Activo frente a herpesvirus (VHS, VVZ, CMV).",
+    presentacion: "Vial 250 mg/10 ml",
+    preparacion: "Reconstituir en 10 ml AI y diluir en 50-100 ml SF. Concentración máx: 5 mg/ml.",
+    administracion: "IV en 60 min. Herpes simple grave: 5 mg/kg/8h. Encefalitis herpética: 10 mg/kg/8h. Reducir dosis en insuficiencia renal.",
+    incompatibilidad: "No mezclar con dobutamina, dopamina ni productos sanguíneos.",
+    observaciones: "Vigilar función renal (nefrotóxico). Hidratación adecuada. Estable 12h reconstituido a Tª ambiente.",
+    alerta: "⚠ Nefrotóxico. Asegurar hidratación correcta."
+  },
+  {
+    name: "Ácido ascórbico (Vit C)", cat: "otro", catLabel: "Vitamina",
+    indicacion: "Carencias de vitamina C. Protocolo sepsis (uso protocolizado).",
+    presentacion: "Amp 1000 mg/5 ml (200 mg/ml)",
+    preparacion: "Diluir en 100 ml SF. Administrar en 60 min.",
+    administracion: "IV en 60 min.",
+    incompatibilidad: "No administrar con complejo B, anticoagulantes orales, AAS, estrógenos, fenotiazinas.",
+    observaciones: "Estable 24h en SF a Tª ambiente.",
+    alerta: null
+  },
+  {
+    name: "Ácido folínico", cat: "otro", catLabel: "Vitamina",
+    indicacion: "Rescate en tratamiento con metotrexato. Intoxicaciones.",
+    presentacion: "Vial 50 mg (polvo)",
+    preparacion: "Reconstituir en 5 ml AI y diluir en 50 ml SF.",
+    administracion: "IV en 10-60 min. Dosis altas: velocidad < 160 mg/min.",
+    incompatibilidad: "No datos relevantes.",
+    observaciones: "Reconstitución estable 24h.",
+    alerta: null
+  },
+  {
+    name: "Ácido tranexámico", cat: "hemoderivado", catLabel: "Antifibrinolítico",
+    indicacion: "Antifibrinolítico: hemorragia traumática (primeras 3h), cirugía, epistaxis grave.",
+    presentacion: "Amp 500 mg/5 ml",
+    preparacion: "Diluir en 100 ml SF.",
+    administracion: "IV en 30 min. Trauma: 1 g en 10 min, luego 1 g en 8h. No usar > 3h tras trauma.",
+    incompatibilidad: "No mezclar con penicilinas, sangre ni plaquetas.",
+    observaciones: "Riesgo trombótico. Contraindicado en hemorragia subaracnoidea activa.",
+    alerta: "⚠ Riesgo de trombosis. No sobrepasar 3h tras trauma."
+  },
+  {
+    name: "Ácido valproico", cat: "antiepileptico", catLabel: "Antiepiléptico",
+    indicacion: "Epilepsia, estatus epiléptico, cefalea en racimos.",
+    presentacion: "Vial 500 mg (polvo)",
+    preparacion: "Bolo/PI: diluir en 50 ml SF. PC: diluir en 500 ml SF.",
+    administracion: "Bolo EV lento 3-5 min. PI: 60 min. Dosis: 15-45 mg/kg/día.",
+    incompatibilidad: "No mezclar con carbonatos.",
+    observaciones: "BIOPELIGROSO. Monitorizar niveles (15 min antes admón). Estable 24h en nevera. Cambio perfusión c/24h. Hepatotóxico.",
+    alerta: "⚠ BIOPELIGROSO. Monitorizar niveles y función hepática."
+  },
+  {
+    name: "Adenosina", cat: "antiarritmico", catLabel: "Antiarrítmico",
+    indicacion: "TSV paroxística (reentrada nodal, WPW).",
+    presentacion: "Vial 6 mg/2 ml",
+    preparacion: "Sin diluir.",
+    administracion: "Bolo EV ultrarrápido (< 2 seg): 1ª dosis 6 mg; 2ª dosis 12 mg; 3ª dosis 18 mg (si no respuesta a los 2 min). Lavar vía inmediatamente con SF.",
+    incompatibilidad: "Teofilina la antagoniza. Dipiridamol potencia su efecto.",
+    observaciones: "Equipo RCP preparado. Monitorización ECG continua. Efecto < 30 seg. Puede producir broncoespasmo.",
+    alerta: "⚠ Tener carro de parada preparado. Monitorización ECG obligatoria."
+  },
+  {
+    name: "Adrenalina (Epinefrina)", cat: "vasoactivo", catLabel: "Vasoactivo",
+    indicacion: "PCR (asistolia/FV), anafilaxia grave, broncoespasmo severo, shock refractario.",
+    presentacion: "Amp/jeringa precargada 1 mg/ml",
+    preparacion: "PCR: sin diluir. PC: 6 mg en 94 ml SF → 60 µg/ml (para 70 kg).",
+    administracion: "PCR: 1 mg IV/IO c/3-5 min. Anafilaxia: 0.3-0.5 mg IM (vasto externo). PC: 0.01-1 µg/kg/min, titular.",
+    incompatibilidad: "No mezclar con bicarbonato, lidocaína, nitratos. No usar con isoproterenol.",
+    observaciones: "Fotosensible. Usar vena de gran calibre o vía central para PC. Necrosis por extravasación.",
+    alerta: "⚠ Necrosis grave por extravasación. Vía central para perfusión continua.",
+    pc: [
+      ["Inicio", "0.01 µg/kg/min"],
+      ["Habitual", "0.1–0.5 µg/kg/min"],
+      ["Máximo", "1 µg/kg/min"],
+      ["Dilución estándar 70 kg", "6 mg en 94 ml SF (60 µg/ml)"]
+    ]
+  },
+  {
+    name: "Albúmina humana 20%", cat: "electrolitico", catLabel: "Expansor",
+    indicacion: "Expansión volémica, síndrome hepatorrenal, paracentesis evacuadora.",
+    presentacion: "Frasco 50 ml (10 g) / 100 ml (20 g) al 20%",
+    preparacion: "Sin dilución. Vía exclusiva.",
+    administracion: "IV. Velocidad: 1-2 ml/min (no rápido). Paracentesis: 8 g por cada litro extraído.",
+    incompatibilidad: "No mezclar con hidrolizados de proteínas ni con alcohol.",
+    observaciones: "Conservar en nevera (2-8ºC). No congelar. Contraindicado en anemia grave sin expansión. Precaución en ICC.",
+    alerta: null
+  },
+  {
+    name: "Alteplasa (rtPA)", cat: "fibrinolitico", catLabel: "Fibrinolítico",
+    indicacion: "IAM (< 6h), ACVA isquémico (< 4,5h, criterios estrictos), TEP masivo con inestabilidad.",
+    presentacion: "Vial 50 mg + vial 50 ml disolvente",
+    preparacion: "Reconstituir ambos viales. Concentración 1 mg/ml. No agitar.",
+    administracion: "IAM: 15 mg bolo + 50 mg en 30 min + 35 mg en 60 min. TEP: 100 mg en 2h. ACVA: 0.9 mg/kg (máx 90 mg), 10% en bolo, resto en 60 min.",
+    incompatibilidad: "No mezclar con otros fármacos. Incompatible con bicarbonato.",
+    observaciones: "No superar 100 mg. Conservar < 25ºC. Estable 24h entre 2-8ºC o 8h a Tª ambiente. Monitorizar sangrado. Contraindicaciones absolutas: cirugía reciente, hemorragia activa, ACV hemorrágico.",
+    alerta: "⚠ Riesgo hemorrágico grave. Verificar contraindicaciones. Suspender si sangrado mayor."
+  },
+  {
+    name: "Amikacina", cat: "antibiotico", catLabel: "Aminoglucósido",
+    indicacion: "Gram negativos multirresistentes. Sinergismo en endocarditis.",
+    presentacion: "Vial 500 mg/100 ml",
+    preparacion: "Solución preparada o diluir en 100 ml SF.",
+    administracion: "IV en 30-60 min. Dosis: 15-20 mg/kg/24h (monodosis). Ajustar en insuficiencia renal.",
+    incompatibilidad: "No mezclar con otros fármacos (especialmente betalactámicos y heparina).",
+    observaciones: "Nefrotóxico y ototóxico. Monitorizar niveles: Cmín (valle, < 5 µg/ml) 15 min antes de la dosis. Cmáx (pico, 40-60 µg/ml) 60 min tras administración. Ajustar por TFG.",
+    alerta: "⚠ Nefrotóxico. Monitorizar niveles y función renal. No mezclar con otros fármacos.",
+    pc: null
+  },
+  {
+    name: "Amiodarona", cat: "antiarritmico", catLabel: "Antiarrítmico",
+    indicacion: "FV/TVSP (PCR). Arritmias ventriculares y supraventriculares. FA con WPW.",
+    presentacion: "Amp 150 mg/3 ml",
+    preparacion: "PC: diluir en 500 ml SG5% (retirar volumen equivalente). PI: diluir en 100 ml SG5%. NUNCA en SF.",
+    administracion: "PCR: 300 mg bolo IV. Carga: 5 mg/kg en 60 min. Mantenimiento: 10-20 mg/kg/24h.",
+    incompatibilidad: "No administrar con cefazolina, heparina, bicarbonato sódico, aminofilina, nitroprusiato. SOLO EN SG5%.",
+    observaciones: "Fotosensible. Contiene yodo (alergias). Riesgo flebitis (vía central recomendada). Monitorizar ECG, TA, función tiroidea y hepática en tto prolongado.",
+    alerta: "⚠ SOLO en SG5%, nunca en SF. Vía central obligatoria en PC. Fotosensible.",
+    pc: [
+      ["Dilución estándar", "300 mg (6 amp) en 500 ml SG5%"],
+      ["Carga (60 min)", "5 mg/kg"],
+      ["Mantenimiento", "10–20 mg/kg/24h"]
+    ]
+  },
+  {
+    name: "Amoxicilina-clavulánico", cat: "antibiotico", catLabel: "Antibiótico",
+    indicacion: "Infecciones por anaerobios, polimicrobiana abdominal, IAC de comunidad.",
+    presentacion: "Vial polvo 1 g y 2 g",
+    preparacion: "PI: reconstituir con 100 ml SF. Preparar en el momento.",
+    administracion: "PI: 30 min. Dosis habitual: 1-2 g/6-8h.",
+    incompatibilidad: "No administrar con bicarbonato, corticoides ni dextranos.",
+    observaciones: "Coloración rosácea: normal. Vigilar SV (precipita a altas concentraciones urinarias). Hepatotóxico en ttos largos.",
+    alerta: null
+  },
+  {
+    name: "Ampicilina", cat: "antibiotico", catLabel: "Antibiótico",
+    indicacion: "Listeria, enterococo (sinergismo con gentamicina), meningitis bacteriana.",
+    presentacion: "Vial polvo 1 g",
+    preparacion: "Reconstituir el vial + diluir en 100 ml SF.",
+    administracion: "IV en 30 min. Dosis: 1-2 g/4-6h (meningitis: 2 g/4h).",
+    incompatibilidad: "No administrar con otros fármacos (inactivación mutua con aminoglucósidos).",
+    observaciones: "Estable a Tª ambiente solo 1h tras reconstitución. Preparar en el momento.",
+    alerta: "⚠ Estabilidad muy corta (1h a Tª ambiente). Preparar en el momento."
+  },
+  {
+    name: "Anfotericina B liposomal", cat: "antifungico", catLabel: "Antifúngico",
+    indicacion: "Micosis invasoras graves (Aspergillus, Candida, Mucor).",
+    presentacion: "Vial polvo 50 mg",
+    preparacion: "Reconstituir con 12 ml AI (no SF). Diluir en 50-100 ml SG5%. NUNCA en SF.",
+    administracion: "IV en 60-120 min. Dosis: 3-5 mg/kg/día. Filtrar con filtro 1 µm.",
+    incompatibilidad: "INCOMPATIBLE con SF y electrolitos. Únicamente en SG5%.",
+    observaciones: "Conservar en nevera. Vía exclusiva. Múltiples efectos secundarios (síndrome febril, nefrotoxicidad, hipopotasemia). Premedicar con paracetamol/antihistamínico.",
+    alerta: "⚠ SOLO en SG5%, nunca en SF. Vía exclusiva. Múltiples ES graves."
+  },
+  {
+    name: "Anidulafungina", cat: "antifungico", catLabel: "Equinocandina",
+    indicacion: "Candidiasis invasora (1ª línea UCI), esofágica.",
+    presentacion: "Vial polvo 100 mg",
+    preparacion: "Reconstituir cada vial 100 mg con 30 ml AI. PI: diluir en 100 ml SF (vol total 130 ml).",
+    administracion: "Carga: 200 mg en 3h (día 1). Mantenimiento: 100 mg en 90 min (días siguientes).",
+    incompatibilidad: "No mezclar con otros fármacos.",
+    observaciones: "Nevera. Uso inmediato tras reconstitución. No precisa ajuste en insuficiencia renal ni hepática.",
+    alerta: null
+  },
+  {
+    name: "Antitrombina III", cat: "hemoderivado", catLabel: "Hemoderivado",
+    indicacion: "Déficit de antitrombina III (congénito/adquirido), CIVD, resistencia a heparina.",
+    presentacion: "Vial 500 UI/10 ml y 1000 UI/20 ml",
+    preparacion: "Sin dilución adicional.",
+    administracion: "Bolo EV lento. Vía exclusiva. Dosis según niveles de AT-III.",
+    incompatibilidad: "No mezclar con otros fármacos.",
+    observaciones: "Conservar en nevera (2-8ºC). Petición como hemoderivado.",
+    alerta: null
+  },
+  {
+    name: "Argipresina (Vasopresina)", cat: "vasoactivo", catLabel: "Vasoactivo",
+    indicacion: "Shock séptico refractario a catecolaminas. Hemorragia variceal (con terlipresina).",
+    presentacion: "Amp 40 UI/2 ml",
+    preparacion: "Diluir 40 UI (2 amp) en 48 ml SF → 0,8 UI/ml.",
+    administracion: "PC: inicio 0,01 UI/min (0,75 ml/h). Aumentar c/15-20 min hasta máx 0,03 UI/min (2,25 ml/h). Mantener PAM 65-75 mmHg.",
+    incompatibilidad: "No contempladas.",
+    observaciones: "Duración mínima tto: 48h. Suspensión gradual. Nevera (2-8ºC). No usar como vasopresor único de 1ª elección.",
+    alerta: "⚠ Suspender de forma gradual. Vigilar isquemia mesentérica e hiponatremia.",
+    pc: [
+      ["Dilución", "40 UI en 48 ml SF (0,8 UI/ml)"],
+      ["Inicio", "0,01 UI/min → 0,75 ml/h"],
+      ["Habitual", "0,02 UI/min → 1,5 ml/h"],
+      ["Máximo", "0,03 UI/min → 2,25 ml/h"]
+    ]
+  },
+  {
+    name: "Atenolol", cat: "antiarritmico", catLabel: "Betabloqueante",
+    indicacion: "Antihipertensivo, antiarrítmico (control de frecuencia).",
+    presentacion: "Amp 5 mg/10 ml",
+    preparacion: "Sin dilución o diluir en 10 ml SF.",
+    administracion: "Bolo EV lento en 5 min. Dosis: 2,5-5 mg, repetible hasta 10 mg.",
+    incompatibilidad: "Precaución con verapamilo y diltiazem IV (riesgo bloqueo AV).",
+    observaciones: "Contraindicado en BAV 2º-3º grado, broncoespasmo, IC descompensada.",
+    alerta: null
+  },
+  {
+    name: "Atropina", cat: "antiarritmico", catLabel: "Anticolinérgico",
+    indicacion: "Bradicardia sinusal sintomática, BAV, intoxicación por organofosforados.",
+    presentacion: "Amp 1 mg/1 ml",
+    preparacion: "Sin dilución.",
+    administracion: "Bolo EV rápido. Bradicardia: 0.5-1 mg c/3-5 min. Máximo: 3 mg (0,04 mg/kg). Organofosf.: 2-5 mg c/5-10 min hasta secar secreciones.",
+    incompatibilidad: "No descritas relevantes.",
+    observaciones: "Antídoto: fisostigmina. A dosis bajas puede producir bradicardia paradójica. Contraindicado en glaucoma, hipertrofia prostática.",
+    alerta: null
+  },
+  {
+    name: "Azitromicina", cat: "antibiotico", catLabel: "Macrólido",
+    indicacion: "Neumonía atípica (Legionella, Mycoplasma), cobertura en NAC.",
+    presentacion: "Vial 500 mg/5 ml",
+    preparacion: "Diluir en 250 ml SF o SG5% → 2 mg/ml. Administrar inmediatamente.",
+    administracion: "IV en 60 min. Dosis: 500 mg/24h.",
+    incompatibilidad: "No mezclar con otros fármacos. No usar la misma vía con ceftriaxona.",
+    observaciones: "Vigilar prolongación QT. Interacciones múltiples. No administrar en bolo ni IM.",
+    alerta: "⚠ Vigilar prolongación del QTc. No administrar en bolo."
+  },
+  {
+    name: "Aztreonam", cat: "antibiotico", catLabel: "Monobactámico",
+    indicacion: "Gram negativos aerobios (alternativa en alergia a betalactámicos).",
+    presentacion: "Vial polvo 1 g",
+    preparacion: "Reconstituir con AI + diluir en 50 ml SF.",
+    administracion: "IV en 30-60 min. Dosis: 1-2 g/6-8h.",
+    incompatibilidad: "No mezclar con aciclovir, metronidazol, vancomicina.",
+    observaciones: "Válido en alergia a penicilinas (sin reactividad cruzada). Ajustar en insuficiencia renal.",
+    alerta: null
+  },
+  {
+    name: "Bicarbonato sódico 1M", cat: "electrolitico", catLabel: "Electrolítico",
+    indicacion: "Acidosis metabólica grave (pH < 7.15), hiperpotasemia, intoxicación por tricíclicos.",
+    presentacion: "Frasco 250 ml/250 mEq (1M: 1 ml = 1 mEq)",
+    preparacion: "Sin dilución.",
+    administracion: "IV en 15-30 min. Vía central. Dosis: [HCO3 deseado - HCO3 actual] × 0,3 × peso kg. Dar 50%.",
+    incompatibilidad: "Incompatible con la mayoría de fármacos: amiodarona, adrenalina, calcio, dopamina, noradrenalina.",
+    observaciones: "Evitar extravasación (necrosis). Control gasométrico a los 30 min del fin de infusión. Riesgo hipernatremia/hiperosmolaridad.",
+    alerta: "⚠ Vía central obligatoria. Evitar extravasación. No mezclar con catecolaminas."
+  },
+  {
+    name: "Bicarbonato sódico 1/6M", cat: "electrolitico", catLabel: "Electrolítico",
+    indicacion: "Acidosis metabólica leve-moderada. Alcalinización urinaria.",
+    presentacion: "Frasco 500 ml 1/6M (6 ml = 1 mEq)",
+    preparacion: "Sin dilución.",
+    administracion: "IV continua. Permite vía periférica. Velocidad según necesidad.",
+    incompatibilidad: "Ver bicarbonato 1M.",
+    observaciones: "Control gasométrico 30 min tras fin infusión.",
+    alerta: null
+  },
+  {
+    name: "Caspofungina", cat: "antifungico", catLabel: "Equinocandina",
+    indicacion: "Candidiasis invasora, aspergilosis refractaria. 2ª línea si fallo a azoles.",
+    presentacion: "Vial 70 mg (carga) / 50 mg (mantenimiento) polvo liofilizado",
+    preparacion: "Vial 70 mg: + 10 ml AI, diluir en 250 ml SF. Vial 50 mg: + 10 ml AI, diluir en 100 ml SF. No compatible con SG5%.",
+    administracion: "Día 1: carga 70 mg IV en 60 min. Días siguientes: 50 mg/día (70 mg si > 80 kg).",
+    incompatibilidad: "No compatible con SG5% ni dextrosa. Usar solo SF.",
+    observaciones: "Nevera. Usar inmediatamente tras reconstitución. No precisa ajuste en insuficiencia renal.",
+    alerta: "⚠ Incompatible con SG5%. Solo en SF."
+  },
+  {
+    name: "Cefazolina", cat: "antibiotico", catLabel: "Cefalosporina 1ª gen.",
+    indicacion: "Profilaxis quirúrgica (de elección). Infecciones por SAMS.",
+    presentacion: "Vial 1 g y 2 g + ampolla disolvente",
+    preparacion: "Reconstituir + diluir: 1 g en 50 ml SF, 2 g en 100 ml SF.",
+    administracion: "IV en 15-30 min. Dosis: 1-2 g/8h. Ajustar en insuficiencia renal.",
+    incompatibilidad: "No compatible con amiodarona, calcio, vancomicina, gentamicina, eritromicina, fenobarbital.",
+    observaciones: "Usar inmediatamente tras reconstitución. Compatible con: aciclovir, amikacina, clindamicina, fluconazol, insulina regular, metronidazol, ondansetrón.",
+    alerta: null
+  },
+  {
+    name: "Cefepima", cat: "antibiotico", catLabel: "Cefalosporina 4ª gen.",
+    indicacion: "Gram negativos (incluso Pseudomonas). Neutropenia febril.",
+    presentacion: "Vial 2 g + ampolla disolvente",
+    preparacion: "Reconstituir + diluir en 50 ml SF o SG5%.",
+    administracion: "IV en 30 min. Dosis: 1-2 g/8-12h. Ajustar en insuficiencia renal.",
+    incompatibilidad: "No mezclar con metronidazol, vancomicina, gentamicina, tobramicina.",
+    observaciones: "Estabilidad 24h a 20-25ºC. Vigilar neurotoxicidad (encefalopatía) en insuficiencia renal.",
+    alerta: "⚠ Vigilar neurotoxicidad/encefalopatía en insuficiencia renal."
+  },
+  {
+    name: "Cefotaxima", cat: "antibiotico", catLabel: "Cefalosporina 3ª gen.",
+    indicacion: "Meningitis bacteriana, neumonía grave, infecciones abdominales.",
+    presentacion: "Vial 1 g y 2 g",
+    preparacion: "Reconstituir + diluir en 50-100 ml SF o SG5%.",
+    administracion: "IV en 30 min. Dosis: 1-2 g/6-8h. Meningitis: 2 g/4-6h.",
+    incompatibilidad: "Incompatible con bicarbonato.",
+    observaciones: "Fotosensible. Desechar si coloración amarilla-pardusca. Ajustar en insuficiencia renal grave.",
+    alerta: null
+  },
+  {
+    name: "Ceftazidima", cat: "antibiotico", catLabel: "Cefalosporina 3ª gen.",
+    indicacion: "Pseudomonas aeruginosa, Gram negativos (fibrosis quística, neutropenia).",
+    presentacion: "Vial 1 g y 2 g",
+    preparacion: "Reconstituir + diluir en 50 ml SF.",
+    administracion: "IV en 30 min. Dosis: 1-2 g/8h. FQ: 100-150 mg/kg/día.",
+    incompatibilidad: "Inestable con bicarbonato. No mezclar con aminoglucósidos. Antagonismo con cloranfenicol.",
+    observaciones: "Fotosensible. Riesgo flebitis. Test de Coombs positivo. Ajustar en insuficiencia renal.",
+    alerta: null
+  },
+  {
+    name: "Ceftriaxona", cat: "antibiotico", catLabel: "Cefalosporina 3ª gen.",
+    indicacion: "Meningitis bacteriana, endocarditis, NAC grave, gonococia.",
+    presentacion: "Vial 1 g y 2 g",
+    preparacion: "1 g + 10 ml AI, diluir en 50 ml SF o SG5%. 2 g + 100 ml SF o SG5%.",
+    administracion: "IV en 30-60 min. Dosis: 1-4 g/24h. Meningitis: 2 g/12h.",
+    incompatibilidad: "NUNCA mezclar con Ringer ni con calcio IV (precipitado letal). No con otros fármacos.",
+    observaciones: "Falso positivo test de Coombs. Monitorizar niveles en meningitis.",
+    alerta: "⚠ NUNCA mezclar con calcio IV ni con Ringer lactato (precipitado mortal)."
+  },
+  {
+    name: "Ceftarolina fosamil", cat: "antibiotico", catLabel: "Cefalosporina 5ª gen.",
+    indicacion: "SAMR (actividad anti-MRSA), NAC grave.",
+    presentacion: "Vial 600 mg",
+    preparacion: "Reconstituir con 20 ml API lentamente. Diluir en 50-250 ml SF.",
+    administracion: "IV en 60 min (dosis estándar) o 120 min (dosis alta). Dosis: 600 mg/12h.",
+    incompatibilidad: "No establecida con muchos fármacos; administrar solo.",
+    observaciones: "Estable 12h a 2-8ºC y 6h a 25ºC. Ajustar en insuficiencia renal.",
+    alerta: null
+  },
+  {
+    name: "Cefuroxima", cat: "antibiotico", catLabel: "Cefalosporina 2ª gen.",
+    indicacion: "Profilaxis quirúrgica, infecciones respiratorias, ITU.",
+    presentacion: "Vial 750 mg + 3 ml API / Vial 1500 mg + 15 ml API",
+    preparacion: "Reconstituir en 6 ml AI. PI: diluir en 50-100 ml SF, administrar en 30-60 min.",
+    administracion: "Bolo EV en 3-5 min o PI en 30-60 min. Dosis: 750-1500 mg/8h.",
+    incompatibilidad: "No mezclar con ranitidina ni aminoglucósidos.",
+    observaciones: "Fotosensible. Falso positivo test Coombs. Estable 24h en nevera y 5h a Tª ambiente.",
+    alerta: null
+  },
+  {
+    name: "Ciprofloxacino", cat: "antibiotico", catLabel: "Fluorquinolona",
+    indicacion: "Gram negativos (Pseudomonas), infecciones urinarias complicadas, fiebre neutropénica.",
+    presentacion: "Vial 200 mg/100 ml y 400 mg/200 ml (preparado)",
+    preparacion: "Solución preparada. No necesita dilución adicional.",
+    administracion: "IV en 30-60 min. Dosis: 200-400 mg/8-12h. Ajustar en insuficiencia renal.",
+    incompatibilidad: "No mezclar con otros fármacos.",
+    observaciones: "Fotosensible (no retirar envoltorio hasta uso). Riesgo flebitis. Vigilar prolongación QT y tendinopatía. Eleva niveles de teofilina.",
+    alerta: "⚠ Fotosensible. Vigilar prolongación QTc e interacciones (teofilina, warfarina)."
+  },
+  {
+    name: "Cisatracurio", cat: "relajante", catLabel: "Relajante muscular",
+    indicacion: "Relajación muscular en VM (SDRA, IET, hipotermia terapéutica).",
+    presentacion: "Vial 150 mg/30 ml (5 mg/ml)",
+    preparacion: "20 ml cisatracurio (5 mg/ml) + 30 ml SF → 2 mg/ml.",
+    administracion: "PC: programar en mg/kg/h. Inicio: 0,1 mg/kg/h. Máx: 0,3 mg/kg/h.",
+    incompatibilidad: "No mezclar con propofol ni soluciones alcalinas (tiopental).",
+    observaciones: "Nevera. Dilución estable 24h a Tª ambiente. Monitorización neuromuscular (tren de cuatro) para ajuste de dosis. Bradicardia e hipotensión posibles.",
+    alerta: "⚠ Requiere monitorización neuromuscular (tren de 4). Asegurar sedoanalgesia adecuada.",
+    pc: [
+      ["Dilución (70 kg)", "100 mg en 50 ml SF (2 mg/ml)"],
+      ["Inicio", "0,1 mg/kg/h → 3,5 ml/h"],
+      ["Habitual", "0,18 mg/kg/h → 6,3 ml/h"],
+      ["Máximo", "0,3 mg/kg/h → 10,5 ml/h"],
+      ["Bolo", "5 mg (2,5 ml)"]
+    ]
+  },
+  {
+    name: "Claritromicina", cat: "antibiotico", catLabel: "Macrólido",
+    indicacion: "NAC atípica, Helicobacter pylori, infecciones por Mycobacterium.",
+    presentacion: "Vial 500 mg IV",
+    preparacion: "Reconstituir en 10 ml API. Diluir en 250 ml SF o SG5%.",
+    administracion: "IV en 60 min. Dosis: 500 mg/12h. No bolo, no IM. Ajustar si FG < 30.",
+    incompatibilidad: "No mezclar con otros fármacos. Reconstituir SIEMPRE con API.",
+    observaciones: "Riesgo flebitis (vía central recomendada). Estabilidad 6h a 25ºC. Múltiples interacciones (estatinas, warfarina, QT).",
+    alerta: "⚠ No administrar en bolo. Vigilar prolongación QTc. Múltiples interacciones."
+  },
+  {
+    name: "Clindamicina", cat: "antibiotico", catLabel: "Lincosamida",
+    indicacion: "Anaerobios, SAMR (sinergismo), toxina estafilocócica (fascitis necrotizante).",
+    presentacion: "Amp 600 mg/4 ml",
+    preparacion: "Diluir en 100 ml SF o SG5%.",
+    administracion: "IV en 60 min. Dosis: 600-900 mg/8h.",
+    incompatibilidad: "No mezclar con otros fármacos.",
+    observaciones: "No refrigerar tras dilución (precipita). Estable 24h a 25ºC. Vigilar colitis pseudomembranosa. Puede alterar función hepática.",
+    alerta: "⚠ No refrigerar la dilución. Vigilar colitis por C. difficile."
+  },
+  {
+    name: "Clonazepam", cat: "antiepileptico", catLabel: "Benzodiacepina",
+    indicacion: "Estatus epiléptico, convulsiones refractarias.",
+    presentacion: "Amp 1 mg + amp API",
+    preparacion: "Reconstituir con ampolla API. Diluir en 100 ml SF. Usar inmediatamente.",
+    administracion: "IV en 30 min. Dosis adulto: 1-4 mg. Equipos no PVC (pierde concentración).",
+    incompatibilidad: "Equipos PVC/PUR/silicona reducen concentración. Usar sistemas de cristal o polietileno.",
+    observaciones: "No suspender bruscamente (riesgo convulsiones). Vena de gran calibre (tromboflebitis). Riesgo depresión respiratoria. Antídoto: flumazenilo.",
+    alerta: "⚠ Usar equipos libres de PVC. No suspender bruscamente. Vigilar depresión respiratoria."
+  },
+  {
+    name: "Clonidina", cat: "sedacion", catLabel: "Sedante",
+    indicacion: "Sedación coadyuvante, abstinencia alcohólica/opioides, HTA intraoperatoria.",
+    presentacion: "Amp 150 µg/ml (10 ml)",
+    preparacion: "1 vial 10 ml (150 µg/ml) + 40 ml SF → concentración 30 µg/ml.",
+    administracion: "No en bolo. PC exclusivamente.",
+    incompatibilidad: "No precisa vía exclusiva.",
+    observaciones: "Retirada progresiva (HTA de rebote por aumento catecolaminas). Vigilar bradicardia e hipotensión.",
+    alerta: "⚠ Nunca suspender bruscamente: HTA de rebote grave.",
+    pc: [
+      ["Dilución (70 kg)", "1 vial 10 ml + 40 ml SF (30 µg/ml)"],
+      ["Inicio", "0,5 µg/kg/h → 1,2 ml/h"],
+      ["Habitual", "1,5 µg/kg/h → 3,5 ml/h"],
+      ["Máximo", "3 µg/kg/h → 7 ml/h"]
+    ]
+  },
+  {
+    name: "Clorazepato dipotásico", cat: "sedacion", catLabel: "Benzodiacepina",
+    indicacion: "Sedación, abstinencia alcohólica, antiepiléptico.",
+    presentacion: "Vial 20 mg + amp diluyente 2 ml (10 mg/ml)",
+    preparacion: "Reconstituir con ampolla. Uso inmediato. Compatible SF y SG5%.",
+    administracion: "IV bolo lento o PI en 50 ml SF en 15-30 min. No perfusión continua.",
+    incompatibilidad: "No mezclar con otros fármacos.",
+    observaciones: "Fotosensible. Vigilar depresión respiratoria. Antídoto: flumazenilo.",
+    alerta: null
+  },
+  {
+    name: "Clorpromazina", cat: "sedacion", catLabel: "Neuroléptico",
+    indicacion: "Agitación psicomotriz, hipotermia terapéutica (escalofríos), hipo intratable.",
+    presentacion: "Amp 25 mg/5 ml (5 mg/ml)",
+    preparacion: "No precisa reconstitución. Diluir en 50-100 ml SF (no PVC).",
+    administracion: "IV en 30-60 min. No en bolo. No perfusión continua. IM: directo sin diluir.",
+    incompatibilidad: "No mezclar.",
+    observaciones: "Hipotensión frecuente. Vigilar alargamiento QT y efectos extrapiramidales.",
+    alerta: "⚠ Hipotensión grave. No administrar en bolo IV."
+  },
+  {
+    name: "Cloruro cálcico 10%", cat: "electrolitico", catLabel: "Electrolítico",
+    indicacion: "Hipocalcemia aguda, hiperpotasemia (cardioprotección), sobredosis bloqueantes calcio, PCR hipocalcémica.",
+    presentacion: "Amp 1000 mg/10 ml (100 mg/ml). Ca²⁺: 9,13 mEq/10 ml",
+    preparacion: "Compatible con SG5%. Menos recomendable con SF. Bolo: sin dilución.",
+    administracion: "Bolo: máx 1 ml/min. PCR/arritmia severa: 2-5 ml, repetir c/5 min. Hipocalcemia severa: 5-10 ml al 10%. IV continua: diluir en 500 ml SF en 12-24h.",
+    incompatibilidad: "Dobutamina, propofol, digoxina, soluciones bicarbonatadas, ceftriaxona.",
+    observaciones: "EVITAR EXTRAVASACIÓN (necrosis grave). Si ocurre: inyectar 5-10 ml SF en periferia + compresas calientes. Monitorizar calcemia c/6h.",
+    alerta: "⚠ Necrosis grave por extravasación. Preferir vía central. Monitorizar calcemia."
+  },
+  {
+    name: "Cloruro mórfico (Morfina)", cat: "analgesico", catLabel: "Opioide",
+    indicacion: "Analgesia en UCI, edema agudo de pulmón, dolor postquirúrgico, paliación.",
+    presentacion: "Amp 10 mg/ml (1%). Vial 20 mg/ml al 2% (400 mg/20 ml)",
+    preparacion: "Bolo: diluir amp 10 mg en 9 ml SF. PC: 40 mg en 50 ml SF → 0,8 mg/ml (70 kg).",
+    administracion: "Bolo: 2-5 mg en 4-5 min c/4h. PC: iniciar 0,5-1 mg/h, titular.",
+    incompatibilidad: "No descritas relevantes. Fotosensible.",
+    observaciones: "Antídoto: Naloxona. Fotosensible. Vigilar sedación excesiva, náuseas, estreñimiento, retención urinaria. Reducir dosis en insuficiencia renal/hepática.",
+    alerta: "⚠ Vigilar depresión respiratoria. Antídoto: Naloxona.",
+    pc: [
+      ["Dilución (70 kg)", "40 mg en 50 ml SF (0,8 mg/ml)"],
+      ["Inicio", "0,5 mg/kg/24h → 1,8 ml/h"],
+      ["Habitual", "1 mg/kg/24h → 3,6 ml/h"],
+      ["Máximo", "3 mg/kg/24h → 10,9 ml/h"],
+      ["Bolo de rescate", "2 mg (2,5 ml)"]
+    ]
+  },
+  {
+    name: "Cloruro potásico", cat: "electrolitico", catLabel: "Electrolítico",
+    indicacion: "Hipopotasemia, corrección electrolítica.",
+    presentacion: "Amp 10 mEq/5 ml (2 mEq/ml)",
+    preparacion: "SIEMPRE diluido en SF, SG5% o RL.",
+    administracion: "EV SIEMPRE diluido. Velocidad segura: 20 mEq/h (periférica). Máximo por vía central: 40 mEq/h con monitorización ECG. NO bolo IV ni IM.",
+    incompatibilidad: "No mezclar con dobutamina, manitol, fenitoína, penicilinas.",
+    observaciones: "Irritación venosa (riesgo flebitis). Control ECG y potasemia. Riesgo PCR si administración rápida.",
+    alerta: "⚠ NUNCA en bolo IV. Riesgo de PCR. Velocidad máxima 20 mEq/h periférica."
+  },
+  {
+    name: "Cloruro sódico 20% (hipertónico)", cat: "electrolitico", catLabel: "Electrolítico",
+    indicacion: "Hiponatremia grave sintomática, hipertensión intracraneal.",
+    presentacion: "Amp 10 ml al 20% (34 mEq ClNa / amp; 3,4 mEq/ml)",
+    preparacion: "SIEMPRE diluido. Suero 7,2%: 3 amp en 100 ml SF.",
+    administracion: "PC o intermitente. Corrección máxima: 10 mEq/L/24h (riesgo mielinolisis). Vía central.",
+    incompatibilidad: "No mezclar con anfotericina B, bicarbonato, fosfato Mg, metilprednisolona, metoclopramida.",
+    observaciones: "Control sérico de sodio c/4-6h. Riesgo de mielinolisis pontina si corrección demasiado rápida.",
+    alerta: "⚠ No corregir > 10 mEq/L/24h. Riesgo de mielinolisis pontina. Vía central."
+  },
+  {
+    name: "Cloxacilina", cat: "antibiotico", catLabel: "Antibiótico",
+    indicacion: "SASM (estafilococo meticilín-sensible): de elección.",
+    presentacion: "Vial 1 g",
+    preparacion: "Reconstituir con 20 ml API. PI: diluir en 50 ml SF.",
+    administracion: "Bolo EV en 3-4 min o PI en 60 min. Dosis: 1-2 g/4-6h.",
+    incompatibilidad: "Inactivación mutua con aminoglucósidos (no mezclar).",
+    observaciones: "Estable 24h a Tª ambiente, 72h en nevera.",
+    alerta: null
+  },
+  {
+    name: "Colistimetato de sodio (Colistina)", cat: "antibiotico", catLabel: "Polimixina",
+    indicacion: "Gram negativos MDR (A. baumannii, K. pneumoniae, P. aeruginosa).",
+    presentacion: "Vial 1 MUI (80 mg)",
+    preparacion: "Compatible SF y SG5%. PI: diluir en 50 ml SF. Inhalación: reconstituir en 2-4 ml API/SF.",
+    administracion: "EV lento en 30-60 min. Dosis: 9 MUI carga → 4,5 MUI/12h mantenimiento.",
+    incompatibilidad: "Precaución con relajantes no despolarizantes. Precipita con eritromicina, tetraciclinas, cefalotina.",
+    observaciones: "Preparar en el momento. Estable 8h a Tª ambiente y 24h a 2-8ºC. No demorar dosis > 3h. Nefrotóxico. Riesgo broncoespasmo en inhalada.",
+    alerta: "⚠ Nefrotóxico. Monitorizar función renal. Preparar en el momento."
+  },
+  {
+    name: "Cotrimoxazol (TMP-SMX)", cat: "antibiotico", catLabel: "Antibiótico",
+    indicacion: "Pneumocystis jirovecii (PCP), Nocardia, Stenotrophomonas, MRSA (alternativa).",
+    presentacion: "Vial SMX 800 mg + amp TMP 160 mg/5 ml",
+    preparacion: "Reconstituir vial con amp. PI: diluir en 250 ml SF, SG5% o RL.",
+    administracion: "IV lento: 60-90 min. Administrar en < 6h.",
+    incompatibilidad: "Interacciona con haloperidol y eritromicina. Potencia fenitoína. Contraindicado en embarazo y lactancia.",
+    observaciones: "Estable 24h a Tª ambiente. Nefrotóxico. Vigilar hiperpotasemia.",
+    alerta: null
+  },
+  {
+    name: "Dantroleno", cat: "otro", catLabel: "Relajante muscular",
+    indicacion: "Hipertermia maligna (urgencia vital), síndrome neuroléptico maligno.",
+    presentacion: "Vial 20 mg polvo liofilizado",
+    preparacion: "Diluir en 60 ml API.",
+    administracion: "Vía exclusiva. Dosis: 2-3 mg/kg bolo, repetir c/5 min hasta resolución. Máx: 10 mg/kg.",
+    incompatibilidad: "No contempladas.",
+    observaciones: "Solución estable 6h. Control de extravasación.",
+    alerta: "⚠ Urgencia vital. Dosis hasta respuesta. Tener stock suficiente disponible."
+  },
+  {
+    name: "Daptomicina", cat: "antibiotico", catLabel: "Lipopéptido",
+    indicacion: "SAMR, Enterococo VRE, bacteriemia por Gram positivos.",
+    presentacion: "Vial 350 mg / 500 mg",
+    preparacion: "PI: diluir en 50 ml SF. Bolo EV: diluir en 7 ml SF (50 mg/ml).",
+    administracion: "PI en 30 min o bolo EV en 2 min. Dosis: 4-12 mg/kg/24h (8-12 mg/kg en bacteriemia).",
+    incompatibilidad: "Precaución con tobramicina y AINEs. Incompatible con glucosa.",
+    observaciones: "Nevera. Estable 12h a 25ºC y 48h a 2-8ºC. No usar API. Tarda 15 min en disolverse. Vigilar rabdomiólisis (CPK semanal). No indicado en neumonía.",
+    alerta: "⚠ Monitorizar CPK semanalmente. No usar en neumonía (inactiva con surfactante)."
+  },
+  {
+    name: "Desmopresina (DDAVP)", cat: "hemoderivado", catLabel: "Hemostático",
+    indicacion: "Diabetes insípida central, hemostasia (von Willebrand tipo 1, trombopenia por uremia), hemofilia A leve.",
+    presentacion: "Amp 4 µg/ml",
+    preparacion: "EV 0,3 µg/kg: diluir en 50-100 ml SF.",
+    administracion: "EV en 30 min o vía IM/SC. Máx efecto a los 30-60 min.",
+    incompatibilidad: "Interacciona con tricíclicos, clorpromazina y carbamazepina. Precaución con vasopresores e indometacina.",
+    observaciones: "Nevera. Taquifilaxia con uso repetido (no más de 2 dosis sucesivas). Vigilar hiponatremia.",
+    alerta: "⚠ Taquifilaxia. Vigilar hiponatremia, especialmente en ancianos."
+  },
+  {
+    name: "Dexametasona", cat: "corticoide", catLabel: "Corticoide",
+    indicacion: "Edema cerebral, meningitis bacteriana (reduce secuelas), crup, PONV, COVID-19 grave.",
+    presentacion: "Amp 4 mg/ml",
+    preparacion: "Bolo directo o diluir en 100-250 ml SF, SG5% o RL.",
+    administracion: "Bolo directo en 2-3 min o PC. Meningitis: 0,15 mg/kg/6h × 4 días.",
+    incompatibilidad: "Incompatible con amikacina, clorpromazina, lorazepam, ondansetrón, vancomicina.",
+    observaciones: "Fotosensible. Hiperglucemia frecuente. Inmunosupresor.",
+    alerta: null
+  },
+  {
+    name: "Dexclorofeniramina", cat: "otro", catLabel: "Antihistamínico",
+    indicacion: "Reacciones alérgicas (transfusiones, contraste, medicamentos).",
+    presentacion: "Amp 5 mg/1 ml",
+    preparacion: "En bolo. Sin dilución.",
+    administracion: "EV bolo lento. IM profunda. Dosis: 5 mg. Máx diario: 20 mg.",
+    incompatibilidad: "No contempladas.",
+    observaciones: "Administrar separado de la sangre en transfusiones. Produce somnolencia.",
+    alerta: null
+  },
+  {
+    name: "Dexketoprofeno", cat: "analgesico", catLabel: "AINE",
+    indicacion: "Dolor moderado-severo (postoperatorio, cólico renal), antipirético.",
+    presentacion: "Amp 50 mg/2 ml",
+    preparacion: "Bolo: sin dilución. PI: diluir en 30-100 ml SF, SG5% o RL.",
+    administracion: "Bolo en 15 seg o PI en 10-30 min. También IM profunda.",
+    incompatibilidad: "No recomendado con: AAS, corticoides, otros AINEs, heparina, litio, metotrexato, fenitoína.",
+    observaciones: "Fotosensible. Conservar 24h a 2-8ºC. Contraindicado en insuficiencia renal grave, úlcera activa, alergia a AINEs.",
+    alerta: null
+  },
+  {
+    name: "Dexmedetomidina", cat: "sedacion", catLabel: "Sedante alfa-2",
+    indicacion: "Sedación en UCI (ventilados y no ventilados). Abstinencia alcohólica/BZD.",
+    presentacion: "Vial 200 µg/2 ml / Vial 1000 µg/10 ml",
+    preparacion: "PC: concentración 4 µg/ml. Retirar volumen equivalente de SF e introducir dexmedetomidina. Compatible SF, SG5% y RL.",
+    administracion: "En bomba de jeringa. Sin carga (o 1 µg/kg en 10 min opcional).",
+    incompatibilidad: "No utilizar con relajantes musculares.",
+    observaciones: "Dilución estable 24h a 25ºC o nevera máx 24h. Vigilar bradicardia, hipotensión, BAV 1er grado. Retirada gradual.",
+    alerta: "⚠ Vigilar bradicardia e hipotensión. No suspender bruscamente.",
+    pc: [
+      ["Dilución", "200 µg en 48 ml SF (4 µg/ml)"],
+      ["Inicio", "0,2 µg/kg/h"],
+      ["Habitual", "0,4–0,7 µg/kg/h"],
+      ["Máximo", "1,4 µg/kg/h"]
+    ]
+  },
+  {
+    name: "Diazepam", cat: "sedacion", catLabel: "Benzodiacepina",
+    indicacion: "Estatus epiléptico (1ª línea prehospitalaria), sedación procedimiento, abstinencia alcohólica.",
+    presentacion: "Amp 10 mg/2 ml",
+    preparacion: "Bolo: diluir en 10 ml SF. PI: 1-2 amp en 100 ml SF. PC: 100 mg en 250 ml SG5%. No diluir en glucosa sola.",
+    administracion: "Bolo: 0,5-1 ml/min. PI: 15-30 min. PC: 15 ml/h.",
+    incompatibilidad: "Precipita con muchos fármacos. No mezclar.",
+    observaciones: "Fotosensible. Estable 24h a Tª ambiente (< 30ºC). Vena de gran calibre. Retirar progresivamente. Antídoto: flumazenilo.",
+    alerta: "⚠ Riesgo dependencia. Retirar progresivamente. Antídoto: flumazenilo."
+  },
+  {
+    name: "Difenilhidantoína (Fenitoína)", cat: "antiepileptico", catLabel: "Antiepiléptico",
+    indicacion: "Estatus epiléptico, arritmias ventriculares resistentes.",
+    presentacion: "Amp 100 mg/2 ml",
+    preparacion: "PI: diluir 150 mg en 100 ml SF. NUNCA en SG5% (precipita).",
+    administracion: "IV: < 50 mg/min (< 25 mg/min en ancianos o cardiopatía). Monitorización ECG continua.",
+    incompatibilidad: "NO en SG5% (precipita). Lavar vía antes y después. Disminuye eficacia de: corticosteroides, digoxina, rifampicina, teofilina, furosemida.",
+    observaciones: "BIOPELIGROSO. Precipita fácilmente (lavar vía siempre). Monitorizar niveles. Vigilar arritmias, hipotensión. Necrosis extravasación (guante violáceo).",
+    alerta: "⚠ BIOPELIGROSO. Solo en SF, nunca SG5%. Vigilar arritmias. Necrosis por extravasación."
+  },
+  {
+    name: "Digoxina", cat: "antiarritmico", catLabel: "Glucósido cardíaco",
+    indicacion: "FA con respuesta ventricular rápida (control de frecuencia), IC sistólica.",
+    presentacion: "Amp 0,5 mg/2 ml",
+    preparacion: "Bolo EV. Se puede diluir en 10 ml SF.",
+    administracion: "Digitalización: 0,5 mg bolo en 5 min, luego 0,25 mg c/6h hasta dosis total 1-1,5 mg. Mantenimiento: 0,0625-0,25 mg/24h.",
+    incompatibilidad: "Múltiples interacciones. Cloruro cálcico, dobutamina, amiodarona potencian toxicidad.",
+    observaciones: "Ventana terapéutica estrecha. Monitorizar niveles (0,5-2 ng/ml). Toxicidad: náuseas, alteraciones visuales, arritmias. Ajustar en insuficiencia renal y ancianos.",
+    alerta: "⚠ Ventana terapéutica estrecha. Monitorizar niveles. Múltiples interacciones que elevan toxicidad."
+  },
+  {
+    name: "Dobutamina", cat: "inotrop", catLabel: "Inotrópico",
+    indicacion: "IC aguda descompensada, shock cardiogénico, sepsis con disfunción miocárdica.",
+    presentacion: "Amp 250 mg/20 ml (12,5 mg/ml)",
+    preparacion: "PC: 2 amp en 500 ml SG5% (500 mg/500 ml = 1 mg/ml). Compatible SG5%, SF, RL.",
+    administracion: "En bomba de infusión. Dosis: 2-20 µg/kg/min.",
+    incompatibilidad: "No mezclar con: bicarbonato, furosemida, fenitoína, heparina, penicilina, aciclovir, insulina, verapamilo, digoxina.",
+    observaciones: "Coloración rosada: sigue siendo efectiva. Estable 24h a 15-25ºC. No congelar. Taquicardia frecuente.",
+    alerta: "⚠ Puede inducir o agravar taquiarritmias. Monitorización ECG continua.",
+    pc: [
+      ["Dilución (70 kg)", "500 mg en 500 ml SG5% (1 mg/ml)"],
+      ["Inicio", "2 µg/kg/min → 8,4 ml/h"],
+      ["Habitual", "5 µg/kg/min → 21 ml/h"],
+      ["Máximo", "20 µg/kg/min → 84 ml/h"]
+    ]
+  },
+  {
+    name: "Dopamina", cat: "inotrop", catLabel: "Vasoactivo/Inotrópico",
+    indicacion: "Shock (2ª línea). Actualmente desplazada por noradrenalina en shock séptico.",
+    presentacion: "Amp 200 mg/5 ml",
+    preparacion: "PC: 500 mg en 250 ml SG5% o SF (2 mg/ml).",
+    administracion: "Dosis renal: 2-5 µg/kg/min. Inotrópica: 5-10 µg/kg/min. Vasopresora: > 10 µg/kg/min. Máximo: 20 µg/kg/min.",
+    incompatibilidad: "Incompatible con bicarbonato, furosemida, tiopental, soluciones alcalinas, insulina, ampicilina, anfotericina B.",
+    observaciones: "Dilución estable 24h. No usar si toma color rosado. Proteger de la luz. Riesgo necrosis por extravasación. Vena de gran calibre preferible.",
+    alerta: "⚠ Necrosis por extravasación. Prefrir noradrenalina en shock séptico.",
+    pc: [
+      ["Dilución (70 kg)", "500 mg en 250 ml SG5% (2 mg/ml)"],
+      ["Renal", "2–5 µg/kg/min"],
+      ["Inotrópica", "5–10 µg/kg/min"],
+      ["Vasopresora", "> 10 µg/kg/min"]
+    ]
+  },
+  {
+    name: "Efedrina", cat: "vasoactivo", catLabel: "Simpaticomimético",
+    indicacion: "Hipotensión perioperatoria/anestesia, hipotensión transitoria.",
+    presentacion: "Jeringa precargada 3 mg/ml (10 ml)",
+    preparacion: "Precargada. No diluir con SG5%.",
+    administracion: "Bolo lento 3-6 mg, repetir c/3-4 min hasta 30 mg. No exceder 150 mg/24h.",
+    incompatibilidad: "Antagonistas beta-adrenérgicos (reducen efecto).",
+    observaciones: "Proteger de la luz. Control de ritmo cardiaco. Efecto corto (30-60 min).",
+    alerta: null
+  },
+  {
+    name: "Enoxaparina (HBPM)", cat: "anticoagulante", catLabel: "HBPM",
+    indicacion: "Profilaxis y tratamiento TEV, síndrome coronario agudo.",
+    presentacion: "Jeringas precargadas: 20, 40, 60, 80 y 100 mg",
+    preparacion: "Jeringa precargada. SC o IV (solo IAMCEST).",
+    administracion: "SC: abdomen anterolateral (5 cm del ombligo). No expulsar burbuja de aire. No frotar. Profilaxis: 40 mg/24h. Tratamiento: 1 mg/kg/12h.",
+    incompatibilidad: "Precaución con AAS, clopidogrel, AINEs, glucocorticoides.",
+    observaciones: "Conservar < 25ºC. No congelar. Ajustar en insuficiencia renal (FG < 30: reducir dosis o usar HNF). Monitorizar anti-Xa en insuf. renal, obesidad, embarazo.",
+    alerta: null
+  },
+  {
+    name: "Epoprostenol", cat: "vasoactivo", catLabel: "Vasodilatador pulmonar",
+    indicacion: "Hipertensión arterial pulmonar. Anticoagulación en hemofiltro (alternativa a heparina).",
+    presentacion: "Vial 0,5 mg polvo + vial 50 ml solución 1,5 mg",
+    preparacion: "Reconstituir ambos viales con API o SF. Agitar suavemente.",
+    administracion: "Vía EV en PC.",
+    incompatibilidad: "Aumenta riesgo hemorrágico con anticoagulantes. Reduce eficacia de t-PA.",
+    observaciones: "< 25ºC. Fotosensible. Estable 48h a Tª ambiente y 5 días a 2-8ºC.",
+    alerta: "⚠ Vasodilatación sistémica intensa. Hipotensión si dosis excesiva."
+  },
+  {
+    name: "Esmolol", cat: "antiarritmico", catLabel: "Betabloqueante",
+    indicacion: "FA/flutter rápidos perioperatorios, taquicardia sinusal, urgencia hipertensiva.",
+    presentacion: "Vial 100 mg/10 ml / Frasco 2500 mg/250 ml (precargado)",
+    preparacion: "Precargado para uso directo.",
+    administracion: "Carga: 500 µg/kg/min en 1 min. Mantenimiento: 50 µg/kg/min × 4 min. Repetir c/5 min si no respuesta (aumentar mantenimiento 50 µg/kg/min). Máx: 200 µg/kg/min.",
+    incompatibilidad: "Potencia: insulina, hipotensores, amiodarona, verapamilo, diltiazem.",
+    observaciones: "Estable 24h a 2-8ºC. Efecto muy corto (vida media 9 min). Contraindicado en BAV, IC, broncoespasmo.",
+    alerta: null
+  },
+  {
+    name: "Etomidato", cat: "hipnotico", catLabel: "Hipnótico",
+    indicacion: "Inducción anestésica (de elección en inestabilidad hemodinámica, traumatismo craneal).",
+    presentacion: "Amp 20 mg/10 ml",
+    preparacion: "Sin dilución.",
+    administracion: "Bolo EV en 30-60 seg. Dosis: 0,15-0,3 mg/kg.",
+    incompatibilidad: "No descritas relevantes.",
+    observaciones: "Acción 30 seg, duración 5-10 min. Supresión adrenal transitoria (no usar en PC). Mioclonías frecuentes (premedicar con fentanilo/benzodiacepina).",
+    alerta: "⚠ Supresión adrenal única dosis. No usar en perfusión continua."
+  },
+  {
+    name: "Factor II, VII, IX, X (CCP)", cat: "hemoderivado", catLabel: "Hemoderivado",
+    indicacion: "Reversión urgente de anticoagulación con antivitamina K, hemorragia grave.",
+    presentacion: "Vial 600 UI/10 ml + disolvente 10 ml",
+    preparacion: "Reconstituir con AI usando el sistema incluido. Jeringa 20 ml.",
+    administracion: "IV < 2 ml/min. Vía exclusiva. Lavar la vía con SF antes y después.",
+    incompatibilidad: "No mezclar.",
+    observaciones: "Nevera (2-8ºC). Usar inmediatamente tras reconstitución. Petición como hemoderivado.",
+    alerta: "⚠ Riesgo trombótico. Usar la mínima dosis eficaz."
+  },
+  {
+    name: "Factor VIIa (NovoSeven®)", cat: "hemoderivado", catLabel: "Hemoderivado",
+    indicacion: "Hemofilia A/B con inhibidores, déficit de FVII, hemorragias graves refractarias.",
+    presentacion: "Vial polvo 1/2/5 mg + solución inyectable",
+    preparacion: "Reconstitución aséptica a Tª ambiente (seguir instrucciones del envase).",
+    administracion: "Bolo EV en 2-5 min. No en goteo.",
+    incompatibilidad: "No mezclar con soluciones para perfusión.",
+    observaciones: "Fotosensible, < 25ºC. Estable 24h en nevera (desaconsejado por infección). Riesgo trombótico. Evitar uso simultáneo con CCP.",
+    alerta: "⚠ Alto riesgo trombótico. Uso restringido a casos refractarios."
+  },
+  {
+    name: "Factor VIII (Kogenate®)", cat: "hemoderivado", catLabel: "Hemoderivado",
+    indicacion: "Hemofilia A: tratamiento y profilaxis.",
+    presentacion: "Vial 250/500/1000 UI + amp disolvente 2,5 ml",
+    preparacion: "Reconstituir con ampolla disolvente. PI: diluir en SF. Usar inmediatamente.",
+    administracion: "Bolo EV lento. Vía exclusiva.",
+    incompatibilidad: "No mezclar.",
+    observaciones: "Nevera. Fotosensible. Usar equipo de administración incluido.",
+    alerta: null
+  },
+  {
+    name: "Fenobarbital", cat: "antiepileptico", catLabel: "Barbitúrico",
+    indicacion: "Estatus epiléptico refractario, convulsiones neonatales.",
+    presentacion: "Amp 200 mg/1 ml",
+    preparacion: "Diluir en SF.",
+    administracion: "Bolo EV lento. Dosis: 15-20 mg/kg carga (< 100 mg/min).",
+    incompatibilidad: "No mezclar con múltiples fármacos.",
+    observaciones: "Inicio acción a los 5 min, duración 15-20 min. Semivida 90-100h. Suspensión brusca: crisis convulsivas. Monitorizar niveles (15 min antes admón o 15 min antes de dosis PI).",
+    alerta: "⚠ No suspender bruscamente. Monitorizar niveles. Depresión respiratoria."
+  },
+  {
+    name: "Fentanilo IV", cat: "analgesico", catLabel: "Opioide",
+    indicacion: "Analgesia en UCI, sedoanalgesia en VM, procedimientos.",
+    presentacion: "Amp 150 µg/3 ml (50 µg/ml)",
+    preparacion: "Bomba jeringa: 1500 µg en 50 ml SF (30 µg/ml).",
+    administracion: "Bolo EV: 50-150 µg lento. PC en bomba de jeringa en µg/kg/h.",
+    incompatibilidad: "No descritas relevantes.",
+    observaciones: "Más potente que morfina (×100). Vigilar depresión respiratoria. Rigidez torácica a dosis altas. Antídoto: naloxona.",
+    alerta: "⚠ Vigilar rigidez torácica a dosis altas. Antídoto: Naloxona.",
+    pc: [
+      ["Dilución", "1500 µg (10 amp) en 50 ml SF"],
+      ["Inicio (sedoanalgesia)", "25–50 µg/h"],
+      ["Habitual", "50–200 µg/h"],
+      ["Bolo de rescate", "50 µg (1,7 ml)"]
+    ]
+  },
+  {
+    name: "Fentanilo transdérmico", cat: "analgesico", catLabel: "Opioide",
+    indicacion: "Dolor crónico moderado-severo estable.",
+    presentacion: "Parches 12, 25, 50, 75, 100 µg/h",
+    preparacion: "Piel sana, seca, sin vello. No partir por la mitad.",
+    administracion: "Alternar zonas. Cambio cada 72h.",
+    incompatibilidad: "No aplicable.",
+    observaciones: "Inicio de acción 12-14h tras aplicación. Efecto hasta 72h tras retirada. Tener en cuenta al retirar analgesia IV.",
+    alerta: "⚠ Inicio de acción diferido 12-14h. Efecto residual 72h tras retirada."
+  },
+  {
+    name: "Fibrinógeno (Haemocompletan®)", cat: "hemoderivado", catLabel: "Hemoderivado",
+    indicacion: "Coagulopatía por déficit de fibrinógeno (trauma, hemorragia masiva, CID).",
+    presentacion: "Vial 1 g (polvo liofilizado)",
+    preparacion: "Reconstituir en 50 ml API (NO en SF).",
+    administracion: "Vía exclusiva. Dosis: 25-50 mg/kg (guiado por ROTEM/TEG).",
+    incompatibilidad: "No mezclar.",
+    observaciones: "Nevera. Petición como hemoderivado. Objetivo fibrinógeno > 1,5-2 g/L.",
+    alerta: "⚠ Reconstituir solo con API, nunca SF. Petición como hemoderivado."
+  },
+  {
+    name: "Flecainida (Apocard®)", cat: "antiarritmico", catLabel: "Antiarrítmico",
+    indicacion: "FA paroxística (cardioversión farmacológica), TSV.",
+    presentacion: "Amp 150 mg/15 ml",
+    preparacion: "Bolo sin diluir o diluido en SG5%. Dosis: 2 mg/kg (máx 150 mg).",
+    administracion: "Uso inmediato tras dilución.",
+    incompatibilidad: "Interacción con otros bloqueantes de canales de Na. No con amiodarona IV.",
+    observaciones: "Contraindicado en IC, cardiopatía estructural, postIAM. Monitorización ECG.",
+    alerta: "⚠ Contraindicado en cardiopatía estructural/disfunción sistólica. ECG continuo."
+  },
+  {
+    name: "Fluconazol (Diflucan®)", cat: "antifungico", catLabel: "Azol",
+    indicacion: "Candidiasis invasora (candidemia, mucocutánea), meningitis por Cryptococcus.",
+    presentacion: "Vial 2 mg/ml en 50/100/200 ml (preparado)",
+    preparacion: "Preparado comercial. No necesita dilución adicional.",
+    administracion: "IV en 60-120 min según volumen. Dosis: 400-800 mg carga → 200-400 mg/24h. No superar 5-10 mg/min.",
+    incompatibilidad: "Interacciona con múltiples fármacos (warfarina, ciclosporina, fenitoína, rifampicina).",
+    observaciones: "No superar Tª > 25ºC. Vigilar función hepática. Prolonga QTc.",
+    alerta: "⚠ Múltiples interacciones (antifúngicos azoles). Vigilar QTc y función hepática."
+  },
+  {
+    name: "Flumazenilo (Anexate®)", cat: "antidoto", catLabel: "Antídoto",
+    indicacion: "Reversión sedación/sobredosis por benzodiacepinas.",
+    presentacion: "Amp 0,5 mg/5 ml y 1 mg/10 ml",
+    preparacion: "Sin dilución para bolo. PC: 10 amp (5 mg) en 50 ml SF.",
+    administracion: "Bolo EV en 10-30 seg. PC en bomba de jeringa. No superar 3 mg/h.",
+    incompatibilidad: "No mezclar.",
+    observaciones: "Semivida corta (riesgo resedación a la 1-2h). Control FC y conducta. Proteger del calor.",
+    alerta: "⚠ Semivida corta: riesgo de resedación. Monitorizar al menos 2h tras administración."
+  },
+  {
+    name: "Fondaparinux (Arixtra®)", cat: "anticoagulante", catLabel: "Anticoagulante",
+    indicacion: "Profilaxis y tratamiento TEV. Síndrome coronario agudo (alternativa a HBPM).",
+    presentacion: "Jeringa precargada 2,5 mg/0,5 ml",
+    preparacion: "Via subcutánea.",
+    administracion: "SC abdomen. Profilaxis: 2,5 mg/24h. Tratamiento: 5-10 mg/24h según peso.",
+    incompatibilidad: "No mezclar.",
+    observaciones: "Evitar congelación. Control de la hemorragia. Contraindicado si FG < 20. No existe antídoto específico (usar FVIIa recombinante en emergencia).",
+    alerta: "⚠ Sin antídoto específico. Contraindicado en insuficiencia renal grave (FG < 20)."
+  },
+  {
+    name: "Fosfato monopotásico", cat: "electrolitico", catLabel: "Electrolítico",
+    indicacion: "Hipofosfatemia. Corrección electrolítica.",
+    presentacion: "Amp 10 ml",
+    preparacion: "PC: diluir en SF (retirar volumen equivalente a introducir).",
+    administracion: "PC lenta. Velocidad según fósforo sérico.",
+    incompatibilidad: "No administrar con sales de aluminio, calcio ni magnesio.",
+    observaciones: "Control de fosfato sérico. Riesgo hipocalcemia si administración rápida.",
+    alerta: "⚠ Riesgo hipocalcemia si administración rápida. Monitorizar calcio y fósforo."
+  },
+  {
+    name: "Fosfomicina", cat: "antibiotico", catLabel: "Antibiótico",
+    indicacion: "Gram positivos y negativos MDR. UTIs complicadas, combinación en SARM.",
+    presentacion: "Vial 1 g + amp 10 ml API",
+    preparacion: "Reconstituir con ampolla + disolver en 50 ml SG5%.",
+    administracion: "Reconstituir en el momento. IV en 60 min.",
+    incompatibilidad: "No descritas.",
+    observaciones: "Alto contenido en sodio (vigilar en ICC/HTA).",
+    alerta: null
+  },
+  {
+    name: "Fosfato monosódico 1M", cat: "electrolitico", catLabel: "Electrolítico",
+    indicacion: "Hipofosfatemia. Alcalinización urinaria. Preparaciones farmacéuticas.",
+    presentacion: "Amp 10 mM P⁺ / 10 mEq Na / 10 ml",
+    preparacion: "PC: diluir en SF.",
+    administracion: "PC lenta.",
+    incompatibilidad: "No con sales de calcio ni magnesio.",
+    observaciones: "Uso principalmente en farmacia para dilución de medicamentos. Hipofosfatemia: P < 3 mg/dl.",
+    alerta: null
+  },
+  {
+    name: "Furosemida", cat: "diuretico", catLabel: "Diurético",
+    indicacion: "Sobrecarga hídrica, EAP, hipertensión, hipercalcemia, oliguria.",
+    presentacion: "Amp opacas: 250 mg/25 ml y 20 mg/2 ml",
+    preparacion: "Bolo EV lento (se puede diluir en SF). No cargar hasta administración.",
+    administracion: "Velocidad < 4 mg/min. PC: vía exclusiva. Dosis: 20-80 mg bolo, repetir según diuresis.",
+    incompatibilidad: "No mezclar con otros fármacos.",
+    observaciones: "Fotosensible. Monitorizar electrolitos (hipopotasemia, hipomagnesemia). Ototóxico a dosis altas.",
+    alerta: "⚠ Fotosensible. No mezclar con otros fármacos. Vigilar electrolitos."
+  },
+  {
+    name: "Ganciclovir", cat: "antiviral", catLabel: "Antiviral",
+    indicacion: "CMV en inmunodeprimidos (VIH, trasplante).",
+    presentacion: "Vial 500 mg",
+    preparacion: "Reconstituir en 10 ml API + diluir en 100 ml SF. (400 mg → 10 ml API).",
+    administracion: "IV en 60 min. Dosis: 5 mg/kg/12h (inducción) → 5 mg/kg/24h (mantenimiento).",
+    incompatibilidad: "Múltiples. Administrar solo.",
+    observaciones: "Usar mascarilla y guantes (teratógeno). Estable 12h a Tª ambiente. PI: conservar en nevera hasta 24h. Nefrotóxico y mielotóxico.",
+    alerta: "⚠ TERATÓGENO: usar EPI (mascarilla y guantes). Nefrotóxico. Mielotóxico."
+  },
+  {
+    name: "Gentamicina", cat: "antibiotico", catLabel: "Aminoglucósido",
+    indicacion: "Gram negativos, sinergismo en endocarditis, profilaxis quirúrgica.",
+    presentacion: "Suero 240 mg/80 ml. Viales 20/40/80 mg",
+    preparacion: "Diluir en 100 ml SF o SG5%.",
+    administracion: "IV en 30-120 min. Dosis: 3-7 mg/kg/24h (monodosis).",
+    incompatibilidad: "No mezclar con ningún otro producto (especialmente betalactámicos).",
+    observaciones: "Nefrotóxico y ototóxico. Monitorizar niveles: valle (Cmín < 1 µg/ml, 15 min antes de dosis), pico (Cmáx 5-10 µg/ml, 60 min tras admón).",
+    alerta: "⚠ Nefrotóxico y ototóxico. Monitorizar niveles y función renal."
+  },
+  {
+    name: "Gluconato cálcico 10%", cat: "electrolitico", catLabel: "Electrolítico",
+    indicacion: "Hipocalcemia, hiperpotasemia (cardioprotección), sobredosis bloqueantes calcio.",
+    presentacion: "Amp 10 ml",
+    preparacion: "PI: diluir en 50 ml SF o SG5%.",
+    administracion: "IV en 30-60 min (vena de grueso calibre). Bolo emergencia: 10-20 ml en 2-3 min.",
+    incompatibilidad: "No mezclar con bicarbonato, fosfatos ni sulfatos.",
+    observaciones: "Control TA. No vía SC. Vigilar bradicardia y arritmias. Menos irritante que cloruro cálcico.",
+    alerta: null
+  },
+  {
+    name: "Glucosa 50%", cat: "electrolitico", catLabel: "Aporte energético",
+    indicacion: "Hipoglucemia grave, tratamiento urgente de hiperpotasemia (junto a insulina).",
+    presentacion: "Vial 100 ml al 50%",
+    preparacion: "Sin dilución para emergencia hipoglucemia.",
+    administracion: "Bolo EV rápido si hipoglucemia grave. Repetir según glucemia.",
+    incompatibilidad: "No mezclar con otros fármacos.",
+    observaciones: "Controles seriados de glucemia. Administración lenta en venas pequeñas (irritante).",
+    alerta: null
+  },
+  {
+    name: "Haloperidol", cat: "sedacion", catLabel: "Neuroléptico",
+    indicacion: "Delirio en UCI (RASS +1 a +3), agitación psicomotriz.",
+    presentacion: "Amp 5 mg/ml",
+    preparacion: "PI: diluir en 50 ml SF.",
+    administracion: "IV lento. Dosis: 2-5 mg c/6-8h (máx 20 mg/24h). IM también posible.",
+    incompatibilidad: "No mezclar con cotrimoxazol y eritromicina.",
+    observaciones: "Efecto máximo 30-40 min. Vigilar prolongación QTc, reacciones extrapiramidales, síndrome neuroléptico maligno.",
+    alerta: "⚠ Vigilar prolongación QTc (riesgo torsades de pointes). Síndrome neuroléptico maligno."
+  },
+  {
+    name: "Heparina sódica (HNF)", cat: "anticoagulante", catLabel: "Anticoagulante",
+    indicacion: "TEV, SCACEST (con fibrinólisis), hemofiltro, puente anticoagulación.",
+    presentacion: "Vial 1%: 5000 UI/vial (1 ml = 1000 UI)",
+    preparacion: "Fibrinólisis: bolo directo 5000-10000 UI. PC: 240 mg en 500 ml (para 24h). Heparinización vía: 1 ml en 9 ml SF.",
+    administracion: "Bolo < 50 mg/10 min. PC: 1000 UI/h inicio, ajustar por TTPa (60-100 seg).",
+    incompatibilidad: "No mezclar con amiodarona, antibióticos, cloruro cálcico, vitamina K.",
+    observaciones: "Monitorizar TTPa c/6h hasta estable, luego c/24h. Vigilar trombocitopenia inducida por heparina (TIH, días 5-14). Antídoto: protamina (1 mg/100 UI heparina).",
+    alerta: "⚠ Vigilar TIH (trombocitopenia días 5-14). Antídoto: Protamina."
+  },
+  {
+    name: "Hidrocortisona", cat: "corticoide", catLabel: "Corticoide",
+    indicacion: "Insuficiencia suprarrenal aguda (crisis addisioniana), shock séptico refractario, SDRA grave.",
+    presentacion: "Vial 75 mg + amp API 1 ml",
+    preparacion: "Disolver con 1 ml API.",
+    administracion: "Bolo EV lento. Shock séptico refractario: 200 mg/24h en PC.",
+    incompatibilidad: "No mezclar con otros fármacos.",
+    observaciones: "Control TA, glucemia, sangrado. Solución reconstituida estable 24h (2-8ºC). Polvo < 25ºC en embalaje original.",
+    alerta: null
+  },
+  {
+    name: "Hierro sacarosa (Venofer®)", cat: "otro", catLabel: "Hierro IV",
+    indicacion: "Anemia ferropénica cuando hierro oral no es posible o suficiente.",
+    presentacion: "Amp 100 mg/5 ml",
+    preparacion: "PI: diluir en 100 ml SF.",
+    administracion: "EV únicamente. Velocidad: 20 mg/min.",
+    incompatibilidad: "No mezclar con otros fármacos.",
+    observaciones: "Observar al paciente 30 min tras administración (riesgo reacción anafilactoide). Usar inmediatamente tras reconstitución.",
+    alerta: "⚠ Tener disponible adrenalina por riesgo de reacción anafilactoide."
+  },
+  {
+    name: "Hioscina (Buscapina)", cat: "otro", catLabel: "Anticolinérgico",
+    indicacion: "Espasmos del tracto GI, biliar y genitourinario. Síntomas respiratorios en cuidados paliativos.",
+    presentacion: "Amp 20 mg/1 ml",
+    preparacion: "PI: diluir en 50 ml SF.",
+    administracion: "IV lento en 10-15 min.",
+    incompatibilidad: "No administrar con otros anticolinérgicos.",
+    observaciones: "Uso inmediato tras apertura. Control TA.",
+    alerta: null
+  },
+  {
+    name: "Imipenem/cilastatina", cat: "antibiotico", catLabel: "Carbapenem",
+    indicacion: "Infecciones graves por Gram negativos, Pseudomonas, Enterococo, anaerobios.",
+    presentacion: "Vial 500 mg/500 mg",
+    preparacion: "PI: reconstituir en 100 ml SF.",
+    administracion: "IV en 20-30 min (máx 2h en infusión prolongada). Dosis: 500-1000 mg/6-8h.",
+    incompatibilidad: "No mezclar con lactatos.",
+    observaciones: "Usar tras reconstitución. No congelar. Umbral epileptógeno bajo (precaución en patología neurológica).",
+    alerta: "⚠ Umbral convulsivante más bajo que meropenem. Precaución en patología neurológica."
+  },
+  {
+    name: "Insulina humana regular IV", cat: "otro", catLabel: "Insulina",
+    indicacion: "Hiperglucemia en UCI, hiperpotasemia aguda (con glucosa 50%).",
+    presentacion: "Vial 100 UI/ml",
+    preparacion: "PC: 100 UI en 100 ml SF (1 UI/ml). Hiperpotasemia: 15 UI en 500 ml SG20% en 2h.",
+    administracion: "EV por vía exclusiva según protocolo. SC para uso habitual.",
+    incompatibilidad: "No mezclar.",
+    observaciones: "< 25ºC postapetura. No congelar. Cambio infusión y sistema c/12h en PC.",
+    alerta: "⚠ Riesgo de hipoglucemia. Control glucémico horario."
+  },
+  {
+    name: "Isoproterenol", cat: "vasoactivo", catLabel: "Simpaticomimético",
+    indicacion: "Bradicardia refractaria (cuando atropina y marcapasos no disponible), torsades de pointes.",
+    presentacion: "Amp 0,2 mg/ml",
+    preparacion: "Diluir 0,2 mg en 100 ml SF.",
+    administracion: "PC: 1 ml/min (ajustar según FC).",
+    incompatibilidad: "No con adrenalina, aminas simpaticomiméticas, antidepresivos tricíclicos, IMAO.",
+    observaciones: "Nevera. No diluir en soluciones alcalinas. Precaución en diabéticos y asmáticos. Arritmogénico.",
+    alerta: "⚠ Arritmogénico. Monitorización ECG continua."
+  },
+  {
+    name: "Ketamina", cat: "hipnotico", catLabel: "Anestésico",
+    indicacion: "Sedoanalgesia (procedimientos en UCI, IET), broncoespasmo refractario, analgesia multimodal.",
+    presentacion: "Vial 500 mg (50 mg/ml)",
+    preparacion: "Dilución: 500 mg (10 ml) + 40 ml SF → 10 mg/ml.",
+    administracion: "Bolo: 1-2 mg/kg IV en 60 seg. PC: 0,1-0,5 mg/kg/h.",
+    incompatibilidad: "No mezclar con barbitúricos ni diazepam.",
+    observaciones: "Fotosensible. Usar inmediatamente. Efecto disociativo: alucinaciones, agitación (premedicar con benzodiacepina). Aumenta presión intracraneal (precaución en TCE).",
+    alerta: "⚠ Efectos disociativos. Premedicar con benzodiacepina. Precaución en hipertensión intracraneal.",
+    pc: [
+      ["Dilución", "500 mg en 50 ml SF (10 mg/ml)"],
+      ["Procedimientos (bolo)", "1–2 mg/kg IV"],
+      ["PC analgesia", "0,1–0,3 mg/kg/h"],
+      ["PC sedación profunda", "0,3–0,5 mg/kg/h"]
+    ]
+  },
+  {
+    name: "Ketorolaco", cat: "analgesico", catLabel: "AINE",
+    indicacion: "Dolor moderado-severo, cólico (analgésico no opioide).",
+    presentacion: "Amp 30 mg/ml",
+    preparacion: "Bolo: sin diluir. PI: diluir en 50-100 ml SF.",
+    administracion: "Bolo EV > 15 seg. Dosis: 30 mg c/6h. Máximo 5 días.",
+    incompatibilidad: "No mezclar.",
+    observaciones: "Fotosensible. Inicio acción 10-30 min. Contraindicado en insuficiencia renal, úlcera activa, sangrado, AINE alérgicos.",
+    alerta: null
+  },
+  {
+    name: "Labetalol (Trandate)", cat: "antihipertensivo", catLabel: "Betabloqueante",
+    indicacion: "Crisis hipertensiva, urgencia hipertensiva, feocromocitoma, preeclampsia grave.",
+    presentacion: "Amp 100 mg/20 ml",
+    preparacion: "Bolo: sin diluir. PC: 50 mg (10 ml) + 40 ml SF → 1 mg/ml.",
+    administracion: "Bolo lento. PC: programar en mg/min. Inicio 1-2 mg/min.",
+    incompatibilidad: "No administrar con bicarbonato sódico.",
+    observaciones: "Dilución estable 24h. Contraindicado en IC descompensada, BAV, asma.",
+    alerta: null,
+    pc: [
+      ["Dilución", "50 mg (10 ml) + 40 ml SF (1 mg/ml)"],
+      ["Inicio", "1–2 mg/min → 60–120 ml/h"],
+      ["Mantenimiento", "1–3 mg/min"]
+    ]
+  },
+  {
+    name: "Lacosamida (Vimpat)", cat: "antiepileptico", catLabel: "Antiepiléptico",
+    indicacion: "Estatus epiléptico focal, crisis focales refractarias.",
+    presentacion: "Vial 200 mg/20 ml (10 mg/ml)",
+    preparacion: "PI: diluir en 100 ml SF.",
+    administracion: "IV en 15-60 min. Dosis: 200-400 mg carga, luego 200 mg/12h.",
+    incompatibilidad: "No mezclar.",
+    observaciones: "Estable 24h (SF, SG5%, RL). Alarga PR en ECG. Vigilar mareos y pensamientos suicidas.",
+    alerta: "⚠ Monitorizar ECG (alargamiento PR). No precisa ajuste en insuficiencia renal leve."
+  },
+  {
+    name: "Levetiracetam", cat: "antiepileptico", catLabel: "Antiepiléptico",
+    indicacion: "Estatus epiléptico, epilepsia focal y generalizada.",
+    presentacion: "Vial 500 mg/5 ml",
+    preparacion: "PI: diluir en 100 ml SF.",
+    administracion: "IV en 15 min. Dosis: 1000-3000 mg carga, mantenimiento 500-1500 mg/12h.",
+    incompatibilidad: "No mezclar.",
+    observaciones: "Preparar en el momento. Vigilar sodio. Buena tolerancia. Ajustar en insuficiencia renal.",
+    alerta: null
+  },
+  {
+    name: "Levofloxacino", cat: "antibiotico", catLabel: "Fluorquinolona",
+    indicacion: "NAC (Legionella), ITU complicada, prostatitis, Gram negativos.",
+    presentacion: "Bolsa 500 mg/100 ml (preparada)",
+    preparacion: "No necesita dilución.",
+    administracion: "PI: 60 min. Dosis: 500 mg/24h (hasta 750 mg/24h).",
+    incompatibilidad: "No mezclar con HNF ni bicarbonato.",
+    observaciones: "Fotosensible. Vigilar reacciones cutáneas (fotodermatitis), prolongación QT, tendinopatía.",
+    alerta: "⚠ Fotosensible. Vigilar QTc y tendinopatía (especialmente con corticoides)."
+  },
+  {
+    name: "Levosimendán (Simdax)", cat: "inotrop", catLabel: "Inotrópico",
+    indicacion: "IC aguda descompensada con evidencia de bajo gasto (alternativa a dobutamina).",
+    presentacion: "Vial 12,5 mg/5 ml (2,5 mg/ml)",
+    preparacion: "PC: 12,5 mg (5 ml) + 495 ml SG5%.",
+    administracion: "PC de 24h. No precisa vía exclusiva. Dosis: 0,05-0,2 µg/kg/min.",
+    incompatibilidad: "No mezclar.",
+    observaciones: "Nevera. Dilución estable 24h. Monitorización hemodinámica. Hipotensión, TSV, FA, extrasístoles frecuentes.",
+    alerta: "⚠ Hipotensión frecuente. Vigilar arritmias supraventriculares.",
+    pc: [
+      ["Dilución", "12,5 mg en 500 ml SG5%"],
+      ["Inicio", "0,05 µg/kg/min"],
+      ["Habitual", "0,1 µg/kg/min"],
+      ["Máximo", "0,2 µg/kg/min"]
+    ]
+  },
+  {
+    name: "Levotiroxina IV", cat: "otro", catLabel: "Hormona tiroidea",
+    indicacion: "Coma mixedematoso, hipotiroidismo grave que impide vía oral.",
+    presentacion: "Vial 500 µg",
+    preparacion: "Disolver con 5 ml API. PI: diluir en 50 ml SF.",
+    administracion: "Bolo 500 µg en 2-3 min o PI en 30-60 min. Reconstituido con SF: máx 2h.",
+    incompatibilidad: "No mezclar.",
+    observaciones: "Contraindicado en tirotoxicosis no tratada e IAM. Consultar si taquicardia o HTA. En nevera estable 24h con API.",
+    alerta: null
+  },
+  {
+    name: "Lidocaína IV", cat: "antiarritmico", catLabel: "Antiarrítmico",
+    indicacion: "FV/TV refractaria (si amiodarona no disponible), anestesia local, neuralgia.",
+    presentacion: "Vial 5% 500 mg/10 ml (50 mg/ml)",
+    preparacion: "Diluir en SF.",
+    administracion: "Bolo EV lento: 50-100 mg. PC: 1-3 mg/min.",
+    incompatibilidad: "No mezclar.",
+    observaciones: "Puede producir euforia, convulsiones y depresión miocárdica. Reducir dosis en ancianos e insuficiencia hepática.",
+    alerta: null
+  },
+  {
+    name: "Linezolid (Zyvoxid)", cat: "antibiotico", catLabel: "Oxazolidinona",
+    indicacion: "SAMR, Enterococo VRE, neumonía nosocomial por Gram positivos.",
+    presentacion: "Bolsa 600 mg/300 ml (preparada)",
+    preparacion: "Ya preparado.",
+    administracion: "PI en 30-120 min. Dosis: 600 mg/12h.",
+    incompatibilidad: "Administrar por vía exclusiva.",
+    observaciones: "Fotosensible (conservar en envoltorio hasta uso). Inhibidor MAO: múltiples interacciones (serotonina, tiramina). Vigilar mielotoxicidad (hemograma semanal).",
+    alerta: "⚠ Inhibidor MAO: evitar adrenalina, dopamina, serotonérgicos. Mielotoxicidad."
+  },
+  {
+    name: "Meropenem", cat: "antibiotico", catLabel: "Carbapenem",
+    indicacion: "Infecciones graves, Gram negativos MDR, Pseudomonas, meningitis bacteriana.",
+    presentacion: "Vial 500 mg / 1000 mg",
+    preparacion: "Reconstituir 500 mg en 50 ml SF. 1 g en 100 ml SF.",
+    administracion: "PI en 15-30 min. Infusión prolongada (3h) para PK/PD optimizado. Dosis: 1-2 g/8h.",
+    incompatibilidad: "No administrar con otros fármacos.",
+    observaciones: "Estable 8h a Tª ambiente, 48h a 4ºC. Menor umbral epileptógeno que imipenem.",
+    alerta: null
+  },
+  {
+    name: "Metamizol (Nolotil)", cat: "analgesico", catLabel: "Analgésico",
+    indicacion: "Dolor moderado-severo, fiebre refractaria, cólico renal.",
+    presentacion: "Amp 2 g/5 ml",
+    preparacion: "PI: diluir en 100 ml SF.",
+    administracion: "EV lenta (> 30 min). Dosis: 1-2 g/6-8h.",
+    incompatibilidad: "No mezclar.",
+    observaciones: "Riesgo shock anafiláctico (vigilar primeros 20 min). Hipotensión frecuente. Agranulocitosis (rara). Primeras dosis monitorización.",
+    alerta: "⚠ Riesgo anafilaxia. Monitorizar TA los primeros 30 min de la primera dosis."
+  },
+  {
+    name: "Metilprednisolona (Solumoderin®)", cat: "corticoide", catLabel: "Corticoide",
+    indicacion: "Shock anafiláctico, EPOC/asma aguda, esclerosis múltiple, lesión medular aguda, trasplante.",
+    presentacion: "Viales 125, 500 mg y 1 g + amp disolvente",
+    preparacion: "Diluir en SF, SG5% o RL.",
+    administracion: "IV bolo: > 5 min. PI > 20 min (> 50 ml). PC también posible.",
+    incompatibilidad: "No mezclar con otros fármacos. Precipita.",
+    observaciones: "Hiperglucemia frecuente. Euforia, náuseas, alteraciones cardiacas en infusiones rápidas. Dilución estable 24h a Tª ambiente. Monitorización hemodinámica.",
+    alerta: "⚠ Alteraciones cardíacas con infusión rápida. No mezclar con otros fármacos."
+  },
+  {
+    name: "Metoclopramida", cat: "antiemetico", catLabel: "Antiemético",
+    indicacion: "Náuseas y vómitos, vaciado gástrico retardado, facilitación de SNG.",
+    presentacion: "Amp 10 mg/2 ml (5 mg/ml)",
+    preparacion: "Compatible SF, SG5%, SG10%, RL.",
+    administracion: "IV bolo: > 3 min. Bolo PI: diluir en 50 ml en 15-30 min. Dosis: 10 mg/8h. Insuf. renal terminal: reducir 75%.",
+    incompatibilidad: "Administrar solo. Precipita con varios fármacos.",
+    observaciones: "Somnolencia, acatisia, reacciones extrapiramidales. Prolongación QT, bradicardia, paro sinusal. Proteger de la luz.",
+    alerta: "⚠ Reacciones extrapiramidales. Vigilar QTc y bradicardia."
+  },
+  {
+    name: "Midazolam", cat: "sedacion", catLabel: "Benzodiacepina",
+    indicacion: "Sedación en UCI (VM), sedación procedimientos, estatus epiléptico.",
+    presentacion: "Amp 15 mg/3 ml (5 mg/ml). Amp 50 mg/10 ml (5 mg/ml)",
+    preparacion: "PC: 5 amp × 50 mg → cargar en jeringa 50 ml (5 mg/ml). Diluir en SF o SG5%.",
+    administracion: "IV bolo o PC. Bolo: 1-2 mg lento, repetir c/5-10 min. PC: 0,03-0,3 mg/kg/h.",
+    incompatibilidad: "No mezclar con alcalinos.",
+    observaciones: "Acumulación en insuf. renal/hepática (metabolito activo). Evaluación diaria de suspensión. Riesgo dependencia y síndrome de retirada. Antídoto: flumazenilo. Estable 24h a Tª.",
+    alerta: "⚠ Acumulación en insuf. renal/hepática. Evaluación diaria de desescalada. Antídoto: flumazenilo.",
+    pc: [
+      ["Dilución", "250 mg (5 amp de 50 mg) en 50 ml (5 mg/ml)"],
+      ["Sedación leve", "0,03–0,06 mg/kg/h"],
+      ["Sedación moderada", "0,06–0,15 mg/kg/h"],
+      ["Sedación profunda", "0,15–0,3 mg/kg/h"]
+    ]
+  },
+  {
+    name: "Naloxona", cat: "antidoto", catLabel: "Antídoto",
+    indicacion: "Reversión depresión respiratoria por opioides.",
+    presentacion: "Amp 0,4 mg/1 ml",
+    preparacion: "Diluir en SF o SG5%.",
+    administracion: "IV bolo directo: 0,1-0,4 mg c/2-3 min hasta respuesta. PC si opioides de acción prolongada: 0,4-0,8 mg/h.",
+    incompatibilidad: "No mezclar.",
+    observaciones: "VM (30-45 min): vigilar resedación. PC para opioides prolongados. En dependencia a opioides: síndrome de abstinencia agudo (agitación extrema, taquicardia).",
+    alerta: "⚠ Vida media corta: riesgo de resedación. Monitorizar mínimo 2h. PC en opioides de acción larga.",
+    pc: [
+      ["Dilución PC", "6 amp (2,4 mg) en 100 ml SF (0,024 mg/ml)"],
+      ["Dosis PC", "0,4–0,8 mg/h"]
+    ]
+  },
+  {
+    name: "Nimodipino (Nimotop)", cat: "antiarritmico", catLabel: "Bloqueante Ca",
+    indicacion: "Prevención vasoespasmo cerebral en hemorragia subaracnoidea (HSA).",
+    presentacion: "Vial 10 mg/50 ml (0,2 mg/ml)",
+    preparacion: "Cargar el vial de 50 ml sin diluir en jeringa. Se puede diluir en SF, SG5%, RL, manitol o albúmina.",
+    administracion: "IV PC. Vía central. Inicio: 1 mg/h (5 ml/h). Aumentar a 2 mg/h si bien tolerado.",
+    incompatibilidad: "NO en PVC. No mezclar en la misma bolsa con otras perfusiones.",
+    observaciones: "Fotosensible. Bradicardia, hipotensión, extrasístoles. Contiene 23,7% etanol (cuidado en hepatópatas). Estable 10h bajo luz difusa.",
+    alerta: "⚠ NO administrar en PVC. Fotosensible. Vigilar hipotensión.",
+    pc: [
+      ["Dilución", "Vial 50 ml (10 mg) cargado sin diluir"],
+      ["Inicio", "1 mg/h → 5 ml/h"],
+      ["Mantenimiento", "2 mg/h → 10 ml/h"]
+    ]
+  },
+  {
+    name: "Nitroprusiato sódico", cat: "antihipertensivo", catLabel: "Vasodilatador",
+    indicacion: "Crisis hipertensiva grave, disección aórtica, reducción poscarga en ICC.",
+    presentacion: "Vial 50 mg + amp disolvente 5 ml (10 mg/ml)",
+    preparacion: "Disolver vial con amp. Diluir en 250 ml SG5%. NUNCA en SF. Envolver frasco en papel estañol adjunto.",
+    administracion: "IV PC. Vía central. Inicio: 0,5 µg/kg/min. Ajustar según TA (c/5 min inicio, c/15 min estable).",
+    incompatibilidad: "Administrar solo. Solo en SG5%.",
+    observaciones: "EXTREMADAMENTE FOTOSENSIBLE (sistema opaco). Uso inmediato. Toxicidad por cianuro > 48h a dosis > 2 µg/kg/min. Suspensión gradual (rebote hipertensivo). No usar en hepatópatas ni insuficiencia renal grave.",
+    alerta: "⚠ FOTOSENSIBLE: sistema opaco obligatorio. Toxicidad por cianuro > 48h. Suspensión gradual.",
+    pc: [
+      ["Dilución", "50 mg en 250 ml SG5% (0,2 mg/ml)"],
+      ["Inicio", "0,5 µg/kg/min"],
+      ["Máximo", "8 µg/kg/min (máx 10 min)"],
+      ["Antídoto cianuro", "Nitrito Na 3% 10 ml + Tiosulfato Na 25% 50 ml"]
+    ]
+  },
+  {
+    name: "Noradrenalina (Norepinefrina)", cat: "vasoactivo", catLabel: "Vasoactivo",
+    indicacion: "Shock séptico y distributivo (1ª elección). Hipotensión refractaria.",
+    presentacion: "Amp 1 mg/ml (diferentes concentraciones)",
+    preparacion: "PC: 8 mg en 242 ml SF → 32 µg/ml o estándar 4 mg en 96 ml SF → 40 µg/ml.",
+    administracion: "PC. Vía central obligatoria. Inicio: 0,05-0,1 µg/kg/min. Titular según PAM objetivo (65-70 mmHg).",
+    incompatibilidad: "No mezclar con bicarbonato, alcalinos, tiopental.",
+    observaciones: "VÍA CENTRAL OBLIGATORIA. Necrosis grave por extravasación. Si extravasación: fentolamina 5-10 mg SC alrededor. Fotosensible.",
+    alerta: "⚠ VÍA CENTRAL OBLIGATORIA. Necrosis grave por extravasación. Si escape: fentolamina.",
+    pc: [
+      ["Dilución estándar (70 kg)", "4 mg en 96 ml SF (40 µg/ml)"],
+      ["Inicio", "0,05 µg/kg/min → 5 ml/h"],
+      ["Habitual", "0,1–0,5 µg/kg/min"],
+      ["Máximo habitual", "1 µg/kg/min (hasta 3 en casos extremos)"]
+    ]
+  },
+  {
+    name: "Omeprazol IV", cat: "otro", catLabel: "IBP",
+    indicacion: "Úlcera sangrante (hemorragia digestiva alta), profilaxis úlcera de estrés.",
+    presentacion: "Vial 40 mg",
+    preparacion: "Diluir en SF o SG5%. 40 mg en 100 ml. 120 mg en 250 ml.",
+    administracion: "IV en 30 min. Hemorragia digestiva: bolo 80 mg en 30 min → PC 120 mg/12h.",
+    incompatibilidad: "No mezclar con otros fármacos.",
+    observaciones: "Estable en SF 12h a Tª ambiente. En SG5%: 6h a Tª ambiente.",
+    alerta: null
+  },
+  {
+    name: "Ondansetrón", cat: "antiemetico", catLabel: "Antiemético",
+    indicacion: "Náuseas y vómitos (quimioterapia, postoperatorios, opioides).",
+    presentacion: "Amp 4 mg/2 ml y 8 mg/4 ml (2 mg/ml)",
+    preparacion: "Diluir en SF, SG5%, RL. Dosis > 8 mg: diluir en 50 ml.",
+    administracion: "IV bolo > 30 seg. PI > 20 min. PC disponible. No superar 16 mg/24h IV.",
+    incompatibilidad: "No administrar con apomorfina (hipotensión profunda, pérdida conciencia).",
+    observaciones: "Vigilar cefalea, constipación, alargamiento QT (dosis dependiente). Riesgo isquemia miocárdica. Insuf. hepática: máx 8 mg/24h.",
+    alerta: "⚠ Prolonga QTc (dosis dependiente). No con apomorfina. No superar 16 mg/día IV."
+  },
+  {
+    name: "Paracetamol IV (Perfalgan)", cat: "analgesico", catLabel: "Analgésico",
+    indicacion: "Dolor moderado, fiebre, analgesia multimodal.",
+    presentacion: "Vial 1 g/100 ml (10 mg/ml)",
+    preparacion: "Sin dilución adicional.",
+    administracion: "IV en > 15 min. Dosis: 1 g/6h (máx 4 g/24h). Hepatópatas o desnutrición: máx 3 g/24h.",
+    incompatibilidad: "No mezclar con otros fármacos.",
+    observaciones: "Antídoto sobredosis: N-acetilcisteína IV. Estable 48h a Tª ambiente. Hipotensión en infusión rápida. Sobredosis > 7,5 g en dosis única: necrosis hepática.",
+    alerta: "⚠ Antídoto sobredosis: N-acetilcisteína. Máx 3 g/24h en hepatópatas."
+  },
+  {
+    name: "Procainamida", cat: "antiarritmico", catLabel: "Antiarrítmico",
+    indicacion: "FV/TV refractaria, TSV con preexcitación (WPW), FA-Wolff Parkinson White.",
+    presentacion: "Vial 1 g/10 ml (100 mg/ml)",
+    preparacion: "Diluir 1 g en 40 ml (20 mg/ml) o en 240 ml (4 mg/ml). Compatible SF, SG5%.",
+    administracion: "IV bolo lento. PI > 30 min. PC: 2-6 mg/min.",
+    incompatibilidad: "Administrar solo.",
+    observaciones: "Monitorización ECG. Hipotensión. QRS > 50% del basal: suspender. Síndrome lupus. No en bloqueo AV completo ni torsades.",
+    alerta: "⚠ Si QRS se ensancha > 50%: SUSPENDER. Contraindicado en torsades de pointes."
+  },
+  {
+    name: "Propofol 1% / 2%", cat: "hipnotico", catLabel: "Hipnótico/Sedante",
+    indicacion: "Sedación en UCI (ventilados), inducción y mantenimiento anestesia.",
+    presentacion: "Amp 1%: 200 mg/20 ml. Vial 2%: 1 g/50 ml",
+    preparacion: "Cargar emulsión sin diluir en jeringa.",
+    administracion: "IV bolo lento o PC. Sedación UCI: 1-4 mg/kg/h. Anestesia: 4-12 mg/kg/h.",
+    incompatibilidad: "No mezclar con otros medicamentos.",
+    observaciones: "Riesgo hipotensión, bradicardia, depresión respiratoria. SÍNDROME POR INFUSIÓN DE PROPOFOL (> 4 mg/kg/h × 48h): acidosis láctica, rabdomiólisis, fallo cardiaco. Cambio jeringa + sistema c/12h. Alérgicos soja/huevo: precaución. Vía central preferible. Sistema especial para lípidos.",
+    alerta: "⚠ Síndrome infusión propofol si > 4 mg/kg/h por > 48h. Cambiar jeringa/sistema c/12h.",
+    pc: [
+      ["Presentación PC", "Vial 2%: 1 g/50 ml (20 mg/ml)"],
+      ["Sedación leve UCI", "1–2 mg/kg/h"],
+      ["Sedación moderada UCI", "2–4 mg/kg/h"],
+      ["Límite de seguridad", "< 4 mg/kg/h (reducir si > 48h)"]
+    ]
+  },
+  {
+    name: "Protamina", cat: "antidoto", catLabel: "Antídoto heparina",
+    indicacion: "Reversión urgente de heparina no fraccionada.",
+    presentacion: "10 mg/ml solución inyectable",
+    preparacion: "Sin dilución específica.",
+    administracion: "1 mg protamina / 100 UI heparina. Máx 50 mg en dosis única. Administrar en > 10 min.",
+    incompatibilidad: "Con ciertas penicilinas y cefalosporinas.",
+    observaciones: "Nevera. Proteger de la luz. Riesgo hipotensión, bradicardia, broncoespasmo. Administración lenta.",
+    alerta: "⚠ Riesgo reacción anafilactoide. Administrar muy lento. Tener adrenalina preparada."
+  },
+  {
+    name: "Remdesivir", cat: "antiviral", catLabel: "Antiviral",
+    indicacion: "COVID-19 grave (hospitalización, con riesgo de progresión).",
+    presentacion: "Vial 100 mg polvo liofilizado",
+    preparacion: "Reconstituir 100 mg con 20 ml AI (5 mg/ml). Extraer de SF 250 ml el volumen a añadir. Añadir al SF.",
+    administracion: "IV en 30-120 min según tolerancia.",
+    incompatibilidad: "No mezclar con otros medicamentos.",
+    observaciones: "Estable 24h a Tª ambiente o 48h refrigerado tras reconstitución.",
+    alerta: null
+  },
+  {
+    name: "Remifentanilo (Ultiva®)", cat: "analgesico", catLabel: "Opioide",
+    indicacion: "Sedoanalgesia en VM (metabolismo independiente de órganos), procedimientos dolorosos.",
+    presentacion: "Vial polvo para solución inyectable",
+    preparacion: "PC: diluir 5 viales (25 mg total) en 50 ml SF.",
+    administracion: "PC exclusivamente. NUNCA bolos. Dosis: 0,025-0,2 µg/kg/min.",
+    incompatibilidad: "Propofol.",
+    observaciones: "Estable 24h a Tª ambiente. Metabolismo ultrarrápido (semivida 3-5 min): planificar analgesia alternativa antes de retirar. Hiperalgesia con uso prolongado.",
+    alerta: "⚠ NUNCA en bolo. Tener analgesia puente preparada ANTES de detener la perfusión.",
+    pc: [
+      ["Dilución", "5 viales (25 mg) en 50 ml SF"],
+      ["Inicio", "0,025 µg/kg/min"],
+      ["Analgesia", "0,025–0,1 µg/kg/min"],
+      ["Sedoanalgesia profunda", "0,1–0,25 µg/kg/min"]
+    ]
+  },
+  {
+    name: "Rifampicina", cat: "antibiotico", catLabel: "Tuberculostático",
+    indicacion: "Tuberculosis, endocarditis/infección por SAMR (combinación), Legionella.",
+    presentacion: "Vial 600 mg + amp 10 ml API",
+    preparacion: "Diluir en SF. IV en 100 ml a pasar en 30 min.",
+    administracion: "IV en 30 min. Administrar en < 3h. Dosis: 600 mg/24h.",
+    incompatibilidad: "Contraindicado con bicarbonato, lactato sódico, diltiazem. No con cefalosporinas ni voriconazol. Aumenta riesgo hepatotoxicidad con paracetamol.",
+    observaciones: "Tiñe orina/secreciones de color rojizo (normal). Puede producir escalofríos y fiebre. Estable hasta 30h diluido.",
+    alerta: "⚠ Tiñe orina de rojo (normal). Inductor potente CYP450: múltiples interacciones."
+  },
+  {
+    name: "Rocuronio (Esmeron®)", cat: "relajante", catLabel: "Relajante muscular",
+    indicacion: "IET (SRI), relajación en VM (SDRA, HICP).",
+    presentacion: "Vial 50 mg/5 ml (10 mg/ml)",
+    preparacion: "Compatible SF y RL.",
+    administracion: "SRI: 1,2 mg/kg IV bolo. PC si necesario (monitorización neuromuscular).",
+    incompatibilidad: "Numerosas (anfotericina, amoxicilina, cefazolina, dexametasona, diazepam, furosemida, insulina, tiopental, vancomicina). Lavar vía inmediatamente con SF.",
+    observaciones: "Nevera. Fotosensible. ANTÍDOTO: Sugammadex (Bridion®) 16 mg/kg IV para reversión. Monitorización neuromuscular.",
+    alerta: "⚠ ANTÍDOTO: Sugammadex (Bridion®). Lavar vía con SF inmediatamente tras administración."
+  },
+  {
+    name: "Salbutamol IV (Ventolin)", cat: "broncodilatador", catLabel: "Broncodilatador",
+    indicacion: "Broncoespasmo severo, estado asmático, hiperpotasemia.",
+    presentacion: "Amp 500 µg/ml",
+    preparacion: "IV bolo: diluir en 9 ml SF. PI: diluir en 100 ml SF.",
+    administracion: "Diluido estable 24h a Tª ambiente.",
+    incompatibilidad: "No mezclar con otros medicamentos.",
+    observaciones: "Proteger de la luz. Precaución en diabéticos (hiperglucemia). Taquicardia, palpitaciones, calambres musculares frecuentes.",
+    alerta: null
+  },
+  {
+    name: "Somatostatina", cat: "otro", catLabel: "Hemostático GI",
+    indicacion: "Hemorragia variceal, hemorragia digestiva alta, fístulas digestivas.",
+    presentacion: "Amp 3 mg + 2 ml SF",
+    preparacion: "Compatible SF. PC: 3 mg en 500 ml SF en 24h.",
+    administracion: "Bolo inicial 3 mg. PC máximo 5 días.",
+    incompatibilidad: "Incompatible con bicarbonato.",
+    observaciones: "Teratógena. Fotosensible. Vigilar glucemias (inhibe insulina/glucagón).",
+    alerta: "⚠ Teratógena. Vigilar hipoglucemia o hiperglucemia."
+  },
+  {
+    name: "Succinilcolina (Anectine®)", cat: "relajante", catLabel: "Relajante despolarizante",
+    indicacion: "IET en secuencia rápida (SRI) cuando estómago lleno o laringoespasmo.",
+    presentacion: "Amp 100 mg/2 ml (50 mg/ml)",
+    preparacion: "Compatible SF y SG5%.",
+    administracion: "Bolo IV en SRI: 1,5 mg/kg. IM si no acceso venoso. NO PC.",
+    incompatibilidad: "No mezclar. Incompatible con soluciones altamente alcalinas.",
+    observaciones: "Nevera. Vida media 3-6 min. Produce fasciculaciones. Requiere soporte ventilatorio. CONTRAINDICADO en grandes quemados, miopatías, paraplejia crónica, hiperpotasemia grave (riesgo PCR por hiperpotasemia).",
+    alerta: "⚠ CONTRAINDICADO en grandes quemados, miopatías, paraplejia, hiperpotasemia. Usar rocuronio + sugammadex como alternativa."
+  },
+  {
+    name: "Sulfato de magnesio", cat: "electrolitico", catLabel: "Electrolítico",
+    indicacion: "Torsades de pointes, hipomagnesemia, eclampsia, broncoespasmo refractario.",
+    presentacion: "Amp 1,5 g/10 ml",
+    preparacion: "Compatible SF y SG5%.",
+    administracion: "Torsades: 2 g IV en 5-10 min, repetir c/5-15 min (máx 6 g). Eclampsia: 4 g IV en 5-10 min → PC según pauta. Bolo lento IV.",
+    incompatibilidad: "Precipita con: alcohol (alta conc.), carbonatos, bicarbonatos, calcio, hidrocortisona fosfato, procaína, salicilatos.",
+    observaciones: "Antagonista: Gluconato cálcico. Vigilar reflejos osteotendinosos (desaparecen con hipermagnesemia). Monitorizar FR y diuresis.",
+    alerta: "⚠ Antídoto: Gluconato cálcico. Vigilar reflejos OT y depresión respiratoria."
+  },
+  {
+    name: "Tenecteplasa (Metalyse®)", cat: "fibrinolitico", catLabel: "Fibrinolítico",
+    indicacion: "IAMCEST (si no disponible ICP primaria en < 2h).",
+    presentacion: "Vial 8000 UI y 10000 UI + jeringa precargada",
+    preparacion: "Jeringa precargada. Reconstituir vial 8000 UI en 8 ml, 10000 UI en 10 ml.",
+    administracion: "Bolo IV único en 10 seg. Dosis según peso (ver tabla).",
+    incompatibilidad: "No mezclar con antibióticos ni glucosa.",
+    observaciones: "Fotosensible. Monitorización completa. Alto riesgo hemorrágico. Estable 24h en nevera.",
+    alerta: "⚠ Riesgo hemorrágico grave. Verificar contraindicaciones absolutas."
+  },
+  {
+    name: "Teofilina (Eufilina®)", cat: "broncodilatador", catLabel: "Broncodilatador",
+    indicacion: "Broncoespasmo grave refractario, EPOC descompensada.",
+    presentacion: "Amp 200 mg/10 ml",
+    preparacion: "Compatible SF y SG5%. Uso inmediato si diluido.",
+    administracion: "Dosis inicial: 4-5 mg/kg en 50-100 ml SF en 30-60 min. PC: 500 mg en 500 ml SF.",
+    incompatibilidad: "No mezclar con otros medicamentos.",
+    observaciones: "Vigilar cefalea, síntomas GI y neurológicos (toxicidad). Monitorizar niveles (terapéutico 10-20 µg/ml). Interacciones múltiples.",
+    alerta: "⚠ Ventana terapéutica estrecha. Monitorizar niveles. Múltiples interacciones."
+  },
+  {
+    name: "Terlipresina", cat: "vasoactivo", catLabel: "Vasoactivo",
+    indicacion: "Hemorragia variceal, síndrome hepatorrenal tipo 1.",
+    presentacion: "Vial 1 mg + 5 ml disolvente",
+    preparacion: "Reconstituir con disolvente. Administrar inmediatamente. Compatible SF.",
+    administracion: "IV bolo con 10 ml SF. Dosis: 1-2 mg/4-6h.",
+    incompatibilidad: "No mezclar con otros medicamentos.",
+    observaciones: "Puede provocar bradicardia severa y vasoconstricción periférica intensa. Potencia efecto hipotensivo de betabloqueantes.",
+    alerta: "⚠ Bradicardia severa. Isquemia periférica. Contraindicado en arritmias."
+  },
+  {
+    name: "Tiamina (Vitamina B1 / Benerva®)", cat: "otro", catLabel: "Vitamina",
+    indicacion: "Encefalopatía de Wernicke, prevención en alcohólicos, beriberi.",
+    presentacion: "Amp 100 mg/1 ml",
+    preparacion: "Bolo IV lento o PC de corta duración en SF.",
+    administracion: "IV con SF. IM. Dosis Wernicke: 500 mg/8h × 3 días → 250 mg/24h.",
+    incompatibilidad: "Penicilina, fenilbutazona, propifenazona.",
+    observaciones: "Fotosensible. Vigilar prurito, mareo y dificultad respiratoria (reacciones). Siempre antes de glucosa en alcohólicos.",
+    alerta: "⚠ Siempre administrar ANTES que la glucosa en pacientes alcohólicos (prevención Wernicke)."
+  },
+  {
+    name: "Tiaprizal (Tiapride)", cat: "sedacion", catLabel: "Antipsicótico",
+    indicacion: "Abstinencia alcohólica, agitación, corea.",
+    presentacion: "Amp 100 mg/2 ml",
+    preparacion: "Diluir en 50 ml SF.",
+    administracion: "IV o IM. Dosis inicial: 50 mg/12h. Máximo: 200 mg/12h.",
+    incompatibilidad: "No mezclar con otros medicamentos.",
+    observaciones: "Vigilar síndrome neuroléptico maligno y prolongación QT. No en Parkinson.",
+    alerta: null
+  },
+  {
+    name: "Tigecilina (Tygacil®)", cat: "antibiotico", catLabel: "Glicilciclina",
+    indicacion: "Infecciones polimicrobianas graves (abdominal, IPPB), Gram positivos MDR (SAMR), anaerobios.",
+    presentacion: "Vial 50 mg polvo",
+    preparacion: "Reconstituir con 5 ml SF o SG5% + diluir en 50 ml SF.",
+    administracion: "IV uso inmediato tras reconstituir. Dosis: 100 mg carga → 50 mg/12h.",
+    incompatibilidad: "No mezclar con omeprazol ni diazepam.",
+    observaciones: "Limpiar vía tras administración. Solución de color anaranjado (normal).",
+    alerta: null
+  },
+  {
+    name: "Tiopental sódico (Penthotal®)", cat: "hipnotico", catLabel: "Barbitúrico",
+    indicacion: "Inducción anestésica, estatus epiléptico refractario, hipertensión intracraneal refractaria.",
+    presentacion: "Vial 500 mg",
+    preparacion: "Reconstituir con SF. PC: 2500 mg en 50 ml SF.",
+    administracion: "IV por catéter central exclusivamente. Uso inmediato.",
+    incompatibilidad: "No con Ringer lactato.",
+    observaciones: "Monitorizar niveles. Hipotensión, depresión cardiaca y respiratoria frecuentes. Precipita con muchos fármacos.",
+    alerta: "⚠ Vía central obligatoria. Depresión hemodinámica intensa. Monitorizar niveles."
+  },
+  {
+    name: "Tobramicina", cat: "antibiotico", catLabel: "Aminoglucósido",
+    indicacion: "Gram negativos (Pseudomonas). Fibrosis quística.",
+    presentacion: "Amp 100 mg/2 ml. (300 mg/5 ml: SOLO nebulizar)",
+    preparacion: "IV: diluir en 100 ml SF o SG5%.",
+    administracion: "IV diluido en 60 min. Dosis: 5-7 mg/kg/24h (monodosis).",
+    incompatibilidad: "No mezclar con otros fármacos.",
+    observaciones: "IMPORTANTE: la presentación de 300 mg/5 ml es EXCLUSIVA para nebulizar, NO para administrar IV. Monitorizar niveles y función renal. Nefrotóxico y ototóxico.",
+    alerta: "⚠ ATENCIÓN: ampolla 300 mg/5 ml es solo para nebulizar. NO administrar IV."
+  },
+  {
+    name: "Tramadol (Adolonta®)", cat: "analgesico", catLabel: "Opioide débil",
+    indicacion: "Dolor moderado, analgesia multimodal (componente opioide débil).",
+    presentacion: "Amp 100 mg/2 ml",
+    preparacion: "Diluir en 100 ml SF.",
+    administracion: "IV bolo muy lento (2-3 min). PI o PC.",
+    incompatibilidad: "No combinar con IMAO. No en intoxicación etílica ni psicofármacos.",
+    observaciones: "Náuseas y vómitos frecuentes. Umbral convulsivante. No combinar con serotonérgicos (síndrome serotonérgico).",
+    alerta: "⚠ Riesgo convulsivo. Síndrome serotonérgico si se combina con ISRS/IMAO."
+  },
+  {
+    name: "Urapidilo (Elgadil®)", cat: "antihipertensivo", catLabel: "Antihipertensivo",
+    indicacion: "Crisis hipertensiva, HTA perioperatoria, urgencia hipertensiva.",
+    presentacion: "Amp 50 mg/10 ml (5 mg/ml)",
+    preparacion: "Bolo: sin dilución. PC: 5 ampollas.",
+    administracion: "IV bolo: 25-50 mg, repetir c/5 min (máx 100 mg). PC disponible.",
+    incompatibilidad: "No mezclar con otros medicamentos. Prefiere SG5% si dilución.",
+    observaciones: "Proteger de la luz. Control TA y ECG. Inicio acción rápido.",
+    alerta: null
+  },
+  {
+    name: "Urokinasa", cat: "fibrinolitico", catLabel: "Fibrinolítico",
+    indicacion: "TEP masivo, DVT masiva, obstrucción de catéter, derrame pleural tabicado.",
+    presentacion: "Vial 100.000 UI y 250.000 UI polvo + disolvente",
+    preparacion: "Compatible SF.",
+    administracion: "TEP: 4400 UI/kg en 10 min → PC 4400 UI/kg/h × 12h. Intrapleural: 100.000 UI 3 veces/día en 10 ml SF (pinzar 2h). Catéter: 5000-25000 UI directamente.",
+    incompatibilidad: "No mezclar.",
+    observaciones: "Riesgo hemorrágico. Monitorización completa.",
+    alerta: "⚠ Riesgo hemorrágico. Verificar contraindicaciones absoluta."
+  },
+  {
+    name: "Vancomicina", cat: "antibiotico", catLabel: "Glucopéptido",
+    indicacion: "SAMR (de elección), Enterococo (combinado), Clostridium difficile (IV no activo a nivel intestinal: usar VO).",
+    presentacion: "Vial 500 mg. Solución preparada por farmacia.",
+    preparacion: "Compatible SF o SG5%. Diluir hasta máx 5 mg/ml (500 mg en 100 ml).",
+    administracion: "IV en > 60 min. Dosis: 15-20 mg/kg/8-12h. Guiar por monitorización AUC/CMI.",
+    incompatibilidad: "No mezclar con otros fármacos.",
+    observaciones: "Síndrome del hombre rojo si administración rápida (< 60 min): eritema cuello/cara/torso (ralentizar/parar/antihistamínico). Nefrotóxico. Monitorizar vancocinemia (AUC objetivo 400-600 mg·h/L).",
+    alerta: "⚠ Infundir siempre en > 60 min. Síndrome hombre rojo si rápido. Monitorizar niveles (AUC/CMI)."
+  },
+  {
+    name: "Verapamilo (Manidon®)", cat: "antiarritmico", catLabel: "Bloqueante Ca",
+    indicacion: "TSV paroxística, FA/flutter para control de frecuencia.",
+    presentacion: "Amp 5 mg/2 ml",
+    preparacion: "Sin dilución.",
+    administracion: "IV bolo: 5 mg en 2-3 min. Repetir a los 30 min si necesario.",
+    incompatibilidad: "No usar con amiodarona IV, betabloqueantes IV, digoxina (riesgo bloqueo/bradicardia). No en soluciones alcalinas.",
+    observaciones: "Contraindicado en: BAV 2º-3º, FA/WPW, hipotensión, IAM, IC descompensada.",
+    alerta: "⚠ CONTRAINDICADO en FA+WPW (FV). No combinar con betabloqueantes ni amiodarona IV."
+  },
+  {
+    name: "Vitamina K (Konakion®)", cat: "hemoderivado", catLabel: "Antídoto ACO",
+    indicacion: "Reversión anticoagulantes antivitamina K (warfarina, acenocumarol), déficit de vitamina K.",
+    presentacion: "Amp 10 mg/ml",
+    preparacion: "Compatible SF y SG5%. Diluir en 50-100 ml.",
+    administracion: "IV diluido (NO en bolo directo). IM si anticoagulados. Oral disponible.",
+    incompatibilidad: "No mezclar con otros medicamentos.",
+    observaciones: "Fotosensible. Inicio acción 1-3h. Para reversión urgente combinar con CCP.",
+    alerta: "⚠ NO en bolo IV directo (riesgo anafilaxia). Para reversión urgente combinar con CCP."
+  },
+  {
+    name: "Voriconazol", cat: "antifungico", catLabel: "Azol",
+    indicacion: "Aspergilosis invasora (1ª línea), Candida no albicans resistente, Fusarium.",
+    presentacion: "Vial 200 mg",
+    preparacion: "Diluir con 20 ml AI (10 mg/ml). Luego en 100 ml SF.",
+    administracion: "IV en 1-3h. Frecuencia < 3 mg/kg/h.",
+    incompatibilidad: "No mezclar con electrolitos concentrados (ni por vías separadas si posible). No con productos sanguíneos.",
+    observaciones: "Contraindicado con fenobarbital, rifampicina, carbamazepina. Preparado por farmacia. Administrar por vía única. Monitorizar niveles (objetivo 1-5 µg/ml). Hepatotóxico. Fotopsias.",
+    alerta: "⚠ Múltiples contraindicaciones. Preparación por farmacia. Monitorizar niveles y función hepática."
+  }
+];
+
+// Sort alphabetically
+drugs.sort((a, b) => a.name.localeCompare(b.name, 'es'));
+
+let currentFilter = 'todos';
+let searchTerm = '';
+
+function setFilter(filter, btn) {
+  currentFilter = filter;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  render();
+}
+
+function filterDrugs() {
+  searchTerm = document.getElementById('search').value.toLowerCase().trim();
+  document.getElementById('clearBtn').style.display = searchTerm ? 'block' : 'none';
+  render();
+}
+
+function clearSearch() {
+  document.getElementById('search').value = '';
+  searchTerm = '';
+  document.getElementById('clearBtn').style.display = 'none';
+  render();
+}
+
+function toggle(idx) {
+  const card = document.getElementById('card-' + idx);
+  if (card.classList.contains('open')) {
+    card.classList.remove('open');
+  } else {
+    document.querySelectorAll('.drug-card.open').forEach(c => c.classList.remove('open'));
+    card.classList.add('open');
+    setTimeout(() => card.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 100);
+  }
+}
+
+function highlight(text) {
+  if (!searchTerm) return text;
+  const re = new RegExp('(' + searchTerm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi');
+  return text.replace(re, '<mark style="background:#fff3cd;border-radius:2px;">$1</mark>');
+}
+
+function renderSection(label, content) {
+  if (!content) return '';
+  return `<div class="section"><div class="section-label">${label}</div><div class="section-content">${content}</div></div>`;
+}
+
+function renderPC(pcRows) {
+  if (!pcRows || pcRows.length === 0) return '';
+  const rows = pcRows.map(r => `<tr><td>${r[0]}</td><td><strong>${r[1]}</strong></td></tr>`).join('');
+  return `<div class="section"><div class="section-label">Perfusión continua</div><table class="pc-table"><thead><tr><th>Parámetro</th><th>Valor</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+function render() {
+  const list = document.getElementById('drugList');
+  let filtered = drugs.filter(d => {
+    const matchSearch = !searchTerm ||
+      d.name.toLowerCase().includes(searchTerm) ||
+      (d.indicacion && d.indicacion.toLowerCase().includes(searchTerm)) ||
+      (d.catLabel && d.catLabel.toLowerCase().includes(searchTerm));
+    const matchFilter = currentFilter === 'todos' || d.cat === currentFilter;
+    return matchSearch && matchFilter;
+  });
+
+  document.getElementById('count').textContent = filtered.length;
+
+  if (filtered.length === 0) {
+    list.innerHTML = `<div class="no-results"><div class="icon">🔍</div><p>No se encontraron resultados para "<strong>${searchTerm}</strong>"</p></div>`;
+    return;
+  }
+
+  // Group by letter if no search term
+  let html = '';
+  if (!searchTerm) {
+    const groups = {};
+    filtered.forEach(d => {
+      const letter = d.name[0].toUpperCase();
+      if (!groups[letter]) groups[letter] = [];
+      groups[letter].push(d);
+    });
+    for (const letter of Object.keys(groups).sort()) {
+      html += `<div class="letter-group"><div class="letter-divider">— ${letter} —</div>`;
+      html += groups[letter].map((d, i) => renderCard(d, drugs.indexOf(d))).join('');
+      html += '</div>';
+    }
+  } else {
+    html = filtered.map(d => renderCard(d, drugs.indexOf(d))).join('');
+  }
+
+  list.innerHTML = html;
+}
+
+function renderCard(d, idx) {
+  const alertHtml = d.alerta
+    ? `<div class="alert-box alert-danger">${d.alerta}</div>`
+    : '';
+  const nameDisplay = searchTerm ? highlight(d.name) : d.name;
+  return `
+    <div class="drug-card" id="card-${idx}">
+      <div class="drug-header" onclick="toggle(${idx})">
+        <div>
+          <div class="drug-name">${nameDisplay}</div>
+          <div style="font-size:11px;color:#718096;margin-top:2px;">${d.indicacion.substring(0, 60)}${d.indicacion.length > 60 ? '…' : ''}</div>
+        </div>
+        <span class="cat-pill cat-${d.cat}">${d.catLabel}</span>
+        <span class="chevron">▾</span>
+      </div>
+      <div class="drug-body">
+        ${alertHtml}
+        ${renderSection('Presentación', d.presentacion)}
+        ${renderSection('Preparación / dilución', d.preparacion)}
+        ${renderSection('Administración', d.administracion)}
+        ${d.incompatibilidad ? renderSection('Incompatibilidades', d.incompatibilidad) : ''}
+        ${d.observaciones ? renderSection('Observaciones / cuidados', d.observaciones) : ''}
+        ${renderPC(d.pc)}
+      </div>
+    </div>`;
+}
+
+render();
+
+// Register service worker
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
